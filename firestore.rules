@@ -41,7 +41,11 @@ service cloud.firestore {
       allow read: if admin() || (resource.data.aberto == true && garcom());
       allow create: if admin() || (garcom() && request.resource.data.uid == request.auth.uid
         && request.resource.data.aberto == true && request.resource.data.cozinha == '' && request.resource.data.impressa == '');
-      allow update, delete: if admin();
+      allow delete: if admin();
+      // Garcom altera pedido de mesa aberta, antes de imprimir a conta, e a alteracao sempre volta para o caixa.
+      allow update: if admin() || (garcom() && resource.data.aberto == true && resource.data.impressa == ''
+        && request.resource.data.aberto == true && request.resource.data.cozinha == '' && request.resource.data.itens is list
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'cozinha', 'antes', 'alt', 'altTs']));
     }
     match /{colecao}/{id} {
       allow read, write: if admin() && colecao in ['vendas', 'dias', 'aberturas', 'fechamentos', 'retiradas'];
