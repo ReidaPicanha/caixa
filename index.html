@@ -108,6 +108,7 @@ tr.cur td{background:var(--panel)}
 .mleg{margin:10px 2px 0;font-size:13px;color:#ffcf4a;line-height:1.3}
 .mleg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#e0a100;margin-right:6px;vertical-align:-1px}
 .gmodo .tabs,.gmodo #abb,.gmodo #gavh,.gmodo #fcb,.gmodo #gdeve,.gmodo #balc,.gmodo #coz,.gmodo #imprm,.gmodo #fechar,.gmodo #cnum,.gmodo #cbak,.gmodo #cimpt,.gmodo [data-ck],.gmodo [data-pt]{display:none!important}
+.gmodo .slip .sum .sw,.gmodo .slip .sum>.row{display:none!important}
 .gmodo .slip .acts{grid-template-columns:1fr}
 #v-garcons h2{margin:26px 0 12px}
 .gz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel)}
@@ -548,7 +549,7 @@ const impMesa=m=>{const p=pedMesa(m);return p.length&&p.every(x=>x.impressa)&&!a
 const salvarPed=p=>db.collection('pedidos').doc(p.id).set(p);
 const novoPed=(o)=>({id:uid(),mesa:String(com.mesa),itens:[],obs:'',quem:window.caixaQuem||'',uid:window.caixaUid||'',data:hoje(),hora:hora(),ts:Date.now(),aberto:true,cozinha:'',impressa:'',...o});
 function ajServ(sub,pago,com10){const full=Math.round(sub*.1);let serv=com10?full:0,extra=0;if(pago>0){if(pago<sub){serv=0;extra=pago-sub}else if(com10&&pago<=sub+full){serv=pago-sub}else{extra=pago-sub-serv}}return{serv,extra,total:sub+serv+extra,taxa:serv>0,servDif:com10&&serv>0&&serv!==full}}
-const calc=()=>{const sub=linhas().reduce((s,l)=>s+vl(l.preco,l.q),0);const serv=com.taxa?Math.round(sub*.1):0;return{sub,serv,total:sub+serv}};
+const calc=()=>{const sub=linhas().reduce((s,l)=>s+vl(l.preco,l.q),0);const serv=com.taxa&&!GAR?Math.round(sub*.1):0;return{sub,serv,total:sub+serv}};
 
 let tt=null,tfn=null;
 function toast(msg,btn,fn){$('#tmsg').textContent=msg;$('#tbtn').textContent=btn||'OK';$('#tbtn').hidden=!btn;tfn=fn||null;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;tfn=null},fn?8000:4500)}
@@ -578,7 +579,7 @@ function renderSlip(){
   $('#total').textContent=R(total);
   $('#fechar').disabled=!L.length;
   const n=L.reduce((s,l)=>s+(l.un==='kg'||l.un==='livre'?1:l.q),0);
-  $('#bq').textContent=n?`${n} ${n>1?'itens':'item'}${com.taxa?' + 10%':''}`:'Comanda vazia';
+  $('#bq').textContent=n?`${n} ${n>1?'itens':'item'}${com.taxa&&!GAR?' + 10%':''}`:'Comanda vazia';
   $('#bt').textContent=R(total);
   $('#agora').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})+' · '+hora();
 }
