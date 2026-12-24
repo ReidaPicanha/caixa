@@ -1,5 +1,5 @@
 // Internet primeiro; sem internet, abre a última versão guardada.
-const C='caixa-v11',A=['./','fb.js','jspdf.umd.min.js','manifest.webmanifest','icone-192.png'];
+const C='caixa-v12',A=['./','fb.js','jspdf.umd.min.js','manifest.webmanifest','icone-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(A)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
