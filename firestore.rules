@@ -19,7 +19,8 @@ service cloud.firestore {
     // Pedido de acesso: sempre como garcom e sempre pendente.
     function pedidoDeAcesso(uid) {
       return request.auth != null && request.auth.uid == uid && !admin()
-        && request.resource.data.keys().hasOnly(['nome', 'email', 'papel', 'status', 'ts'])
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'papel', 'status', 'ts', 'tipo'])
+        && request.resource.data.tipo in ['diarista', 'fixo']
         && request.resource.data.papel == 'garcom' && request.resource.data.status == 'pendente'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 60;
