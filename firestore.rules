@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só entra quem fez login E está na lista de usuários liberados (coleção "usuarios").
+    function liberado() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+    }
+    // A lista de usuários liberados só é lida pelo próprio usuário; ninguém altera pelo app.
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /{colecao}/{doc=**} {
+      allow read, write: if colecao != 'usuarios' && liberado();
+    }
+  }
+}
