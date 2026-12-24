@@ -123,6 +123,7 @@ tr.cur td{background:var(--panel)}
 #coz .cz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 #coz .cz b{font:800 18px Montserrat,sans-serif}#coz .cz p{margin:2px 0 0}#coz .obs{color:var(--gold);font-weight:600}#coz small{color:var(--mut);font-size:14px}
 @media(max-width:700px){#coz{display:none}}
+.eo3{border:0;padding:0;margin:8px 0 0}.eo3 legend{font-size:14px;color:var(--mut);padding:0;margin:0 0 4px;font-weight:500}.eo3 div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.eo3 button{min-height:50px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font-weight:700;font-size:15px;padding:4px;cursor:pointer}.eo3 button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}.eo3.falta legend{color:var(--gold);font-weight:700}
 .ei{border-bottom:1px dashed var(--line);padding:8px 0}.ei b{display:block}
 #edlg .dbox{width:min(460px,100%)}#edlg .dbox input{font:500 16px Inter,sans-serif;min-height:48px}
 .rc .g{font:700 26px/1.2 'Courier New',Courier,monospace;text-align:center;margin:4px 0}.rc .gi{font-size:17px;margin-top:6px}.rc .go{font-size:15px}
@@ -591,12 +592,23 @@ async function imprimirCoz(id,b){const p=pedidos.find(x=>x.id===id);if(!p||!dl)r
   try{const lib=await loadPdf();await dl.save({filename:'Cupom cozinha mesa '+pad(p.mesa)+' '+String(p.hora).replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(p),p.data)});await salvarPed({...p,cozinha:hora()});toast('Pedido da mesa '+pad(p.mesa)+' enviado para a impressora.')}
   catch(e){if(b)b.disabled=false;if(!(e&&e.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}}
 $('#coz').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)imprimirCoz(b.dataset.ck,b)});
-$('#envp').onclick=()=>{const n=novas();if(!n.length||!com.mesa)return;$('#et').textContent='Enviar pedido · Mesa '+pad(com.mesa);$('#eobs').value='';$('#eitens').innerHTML=n.map((l,i)=>`<div class="ei"><b>${esc(pedQ(l))}${l.un==='kg'?' ':''}${esc(l.nome)}</b><label for="eo${i}">Observação<input id="eo${i}" data-eo="${i}" maxlength="120" autocomplete="off" placeholder="Ex.: mal passada, sem cebola"></label></div>`).join('');$('#eok').disabled=false;$('#edlg').hidden=false};
+// Picanha e alcatra na pedra: gordura e ponto da carne sao obrigatorios; cada porcao tem a sua escolha.
+const CARNE=[['Gordura',['Magra','Média','Gorda']],['Ponto da carne',['Mal passada','Ao ponto','Bem passada']]];
+const temPonto=l=>/^(picanha|alcatra) na pedra/i.test(l.cat||'');
+let envL=[];
+const partir=n=>n.flatMap(l=>temPonto(l)&&!l.un&&l.q>1&&l.q<=10?Array.from({length:l.q},(_,k)=>({...l,q:1,_n:k+1,_t:l.q})):[l]);
+$('#eitens').addEventListener('click',e=>{const b=e.target.closest('.eo3 button');if(!b)return;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);b.closest('.eo3').classList.remove('falta')});
+$('#envp').onclick=()=>{const n=novas();if(!n.length||!com.mesa)return;$('#et').textContent='Enviar pedido · Mesa '+pad(com.mesa);$('#eobs').value='';envL=partir(n);$('#eitens').innerHTML=envL.map((l,i)=>`<div class="ei"><b>${esc(pedQ(l))}${l.un==='kg'?' ':''}${esc(l.nome)}${l._t?` (${l._n} de ${l._t})`:''}</b>${temPonto(l)?CARNE.map(([t,o],k)=>`<fieldset class="eo3" data-e3="${i}-${k}"><legend>${t}</legend><div>${o.map(x=>`<button type="button" aria-pressed="false">${x}</button>`).join('')}</div></fieldset>`).join(''):''}<label for="eo${i}" style="display:block;margin-top:8px">${temPonto(l)?'Outra observação':'Observação'}<input id="eo${i}" data-eo="${i}" maxlength="120" autocomplete="off" placeholder="Ex.: sem cebola"></label></div>`).join('');$('#eok').disabled=false;$('#edlg').hidden=false};
 $('#ecan').onclick=()=>{$('#edlg').hidden=true};
 $('#edlg').addEventListener('click',e=>{if(e.target===$('#edlg'))$('#edlg').hidden=true});
-$('#ef').addEventListener('submit',async e=>{e.preventDefault();const n=novas();if(!n.length||!com.mesa)return;$('#eok').disabled=true;
-  const p=novoPed({itens:n.map((l,i)=>{const o=(($('#eitens [data-eo="'+i+'"]')||{}).value||'').trim();return o?{...l,obs:o}:l}),obs:$('#eobs').value.trim()});meusPed.add(p.id);
-  try{await salvarPed(p);com.itens={};com.valores={};saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast('Pedido da mesa '+pad(p.mesa)+' enviado para o caixa.')}catch(err){falha();$('#eok').disabled=false}});
+$('#ef').addEventListener('submit',async e=>{e.preventDefault();if(!envL.length||!com.mesa)return;
+  const fs3=[...document.querySelectorAll('#eitens .eo3')],falta=fs3.filter(f=>!f.querySelector('[aria-pressed=true]'));for(const f of fs3)f.classList.toggle('falta',falta.includes(f));
+  if(falta.length){falta[0].scrollIntoView({block:'center',behavior:'smooth'});toast('Escolha a gordura e o ponto da carne.');return}
+  const n=envL.map((l,i)=>{const {_n,_t,...d}=l,es=[0,1].map(k=>(document.querySelector('#eitens [data-e3="'+i+'-'+k+'"] [aria-pressed=true]')||{}).textContent).filter(Boolean).map(x=>x.toUpperCase()),o=($('#eitens [data-eo="'+i+'"]').value||'').trim(),obs=[...es,o].filter(Boolean).join(' · ');return obs?{...d,obs}:d}),it=[];
+  for(const l of n){const j=!l.un&&it.find(x=>x.id===l.id&&(x.obs||'')===(l.obs||''));if(j)j.q+=l.q;else it.push(l)}
+  $('#eok').disabled=true;
+  const p=novoPed({itens:it,obs:$('#eobs').value.trim()});meusPed.add(p.id);
+  try{await salvarPed(p);com=comVazia();saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast('Pedido da mesa '+pad(p.mesa)+' enviado para o caixa.')}catch(err){falha();$('#eok').disabled=false}});
 const ptir={};
 async function tirarPed(b){const id=b.dataset.pt,n=+b.dataset.pn,k=id+n;if(!ptir[k]){ptir[k]=setTimeout(()=>{delete ptir[k];renderSlip()},4000);b.textContent='Tirar 1?';b.classList.add('warn');return}
   clearTimeout(ptir[k]);delete ptir[k];const p=pedidos.find(x=>x.id===id);if(!p)return;const it=(p.itens||[]).map(x=>({...x})),x=it[n];if(!x)return;if(!x.un&&x.q>1)x.q--;else it.splice(n,1);
@@ -944,7 +956,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#edlg').hidden=t
 function abrirMesa(){$('#mgrid').innerHTML=Array.from({length:MESAS},(_,i)=>`<button data-m="${i+1}" class="${estM(i+1)}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`).join('');$('#mdlg').hidden=false;const sel=$('#mgrid [aria-pressed=true]')||$('#mgrid button');sel.focus()}
 const setMesa=m=>{m=String(m||'');const tem=Object.keys(com.itens||{}).length>0,at=com.balcao?'':String(com.mesa||'');
   if(m!==at){
-    if(at&&tem&&(pedMesa(at).length||(m&&(abertas[m]||pedMesa(m).length)))){abertas[at]=JSON.parse(JSON.stringify(com));saveAb();com=comVazia()}
+    if(at&&tem&&(pedMesa(at).length||(m&&(abertas[m]||pedMesa(m).length)))){abertas[at]=JSON.parse(JSON.stringify(com));saveAb();com=comVazia();toast('Os itens não enviados ficaram guardados na mesa '+pad(at)+'.')}
     else if(at&&!tem)com=comVazia();
     if(m&&abertas[m]){if(Object.keys(com.itens||{}).length){toast('A mesa '+pad(m)+' tem itens ainda não enviados. Feche ou limpe a comanda atual primeiro.');return}com=abertas[m];delete abertas[m];saveAb()}
   }
