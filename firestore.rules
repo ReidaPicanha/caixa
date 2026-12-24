@@ -45,7 +45,11 @@ service cloud.firestore {
       // Garcom altera pedido de mesa aberta, antes de imprimir a conta, e a alteracao sempre volta para o caixa.
       allow update: if admin() || (garcom() && resource.data.aberto == true && resource.data.impressa == ''
         && request.resource.data.aberto == true && request.resource.data.cozinha == '' && request.resource.data.itens is list
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'cozinha', 'antes', 'alt', 'altTs']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'cozinha', 'antes', 'alt', 'altTs']))
+        // Garcom troca a mesa dos pedidos abertos.
+        || (garcom() && resource.data.aberto == true && resource.data.impressa == ''
+        && request.resource.data.mesa is string && request.resource.data.mesa.matches('^([1-9]|1[0-9]|2[0-5])$')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mesa', 'mud', 'mudTs', 'troca']));
     }
     match /{colecao}/{id} {
       allow read, write: if admin() && colecao in ['vendas', 'dias', 'aberturas', 'fechamentos', 'retiradas'];
