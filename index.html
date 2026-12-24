@@ -737,7 +737,7 @@ function renderVendas(){
 function renderDias(){
   if($('#v-taxa').classList.contains('on'))renderTaxa();
   if($('#v-relatorios').classList.contains('on'))renderRel();
-  let list=(mode==='db'?dias:localDias()).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.data||''));
+  let list=(mode==='db'?dias:localDias()).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.data||'')&&(Number(d.contas)>0||aberturas[d.data]||fechamentos[d.data]));
   if(!list.some(d=>d.data===hojeAtual))list=[{data:hojeAtual,contas:0,total:0,serv:0},...list];
   if(!list.some(d=>d.data===dia))list.push({data:dia,contas:vendas.filter(v=>!v.cancelada).length,total:vendas.filter(v=>!v.cancelada).reduce((a,v)=>a+(v.total||0),0),serv:vendas.filter(v=>!v.cancelada).reduce((a,v)=>a+(v.serv||0),0)});
   list.sort((a,b)=>a.data<b.data?1:-1);
