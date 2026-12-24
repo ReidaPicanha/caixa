@@ -103,6 +103,21 @@ tr.cur td{background:var(--panel)}
 .mlist button.abt,.mgrid button.abt{box-shadow:inset 0 -4px 0 var(--red2)}
 .mleg{margin:10px 2px 0;font-size:13px;color:#ffcf4a;line-height:1.3}
 .mleg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#e0a100;margin-right:6px;vertical-align:-1px}
+.envp{width:100%;margin:12px 0 0;min-height:54px}
+.lsep{list-style:none;padding:10px 0 4px;font:700 14px Montserrat,sans-serif;color:var(--head)}
+.pbl{list-style:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+.pbl header{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:4px}
+.pbl .pi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:4px 0}
+.pbl .pi b{white-space:nowrap}.pbl .obs{display:block;color:var(--gold);font-size:14px;font-weight:600}
+.pbl .mini{min-height:44px;flex:none}
+#coz{margin-bottom:14px;border:2px solid var(--gold);border-radius:14px;padding:12px 14px}
+#coz h2{margin:0 0 8px;font-size:18px;color:var(--gold)}
+#coz .cz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#coz .cz b{font:800 18px Montserrat,sans-serif}#coz .cz p{margin:2px 0 0}#coz .obs{color:var(--gold);font-weight:600}#coz small{color:var(--mut);font-size:14px}
+@media(max-width:700px){#coz{display:none}}
+.ei{border-bottom:1px dashed var(--line);padding:8px 0}.ei b{display:block}
+#edlg .dbox{width:min(460px,100%)}#edlg .dbox input{font:500 16px Inter,sans-serif;min-height:48px}
+.rc .g{font:700 26px/1.2 'Courier New',Courier,monospace;text-align:center;margin:4px 0}.rc .gi{font-size:17px;margin-top:6px}.rc .go{font-size:15px}
 .imprm{width:100%;margin:12px 0 0;min-height:48px}
 .cimp{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#3a2c00;color:#ffcf4a;font-size:14px;font-weight:600}
 .mlist button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
@@ -308,6 +323,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
   <div class="pos">
     <aside class="mesas" aria-label="Balcão e mesas"><button class="balc" id="balc" aria-pressed="false">Balcão<small>Sem 10%</small></button><h2>Mesas</h2><div class="mlist" id="mlist"></div><p class="mleg" id="mleg" hidden></p></aside>
     <div>
+      <div id="coz" hidden aria-live="polite"></div>
       <div class="tools"><input class="search" id="busca" type="search" placeholder="Buscar item do cardápio" aria-label="Buscar item"></div>
       <div class="chips" id="chips"></div>
       <div id="menu"></div>
@@ -321,7 +337,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
           <div class="row"><span>Subtotal</span><b id="sub"></b></div>
           <label class="sw"><span>Taxa de serviço 10% <b id="serv" style="font-weight:600;color:var(--mut)"></b></span><input type="checkbox" id="taxa" role="switch"></label>
           <div class="tot"><span>Total</span><b id="total"></b></div>
-          <button class="b imprm" id="imprm" hidden>Imprimir conta da mesa</button><div class="acts"><button class="b" id="limpar">Limpar</button><button class="b pri" id="fechar">Fechar conta</button></div>
+          <button class="b pri envp" id="envp" hidden>Enviar pedido</button><button class="b imprm" id="imprm" hidden>Imprimir conta da mesa</button><div class="acts"><button class="b" id="limpar">Limpar</button><button class="b pri" id="fechar">Fechar conta</button></div>
         </div>
       </div>
     </div>
@@ -415,6 +431,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
 <footer id="conta" hidden><span id="cquem"></span><button type="button" class="mini" id="cbak">Baixar cópia de segurança</button><button type="button" class="mini" id="cimpt" hidden>Importar cópia</button><input type="file" id="cfile" accept=".json,application/json" hidden aria-label="Arquivo da cópia de segurança"><button type="button" class="mini" id="csair">Sair</button></footer>
 
 <div class="dlg" id="dlg" hidden><form class="dbox" id="kgf"><h2 id="kgt">Peso</h2><label for="kgv">Peso em gramas</label><input id="kgv" inputmode="numeric" autocomplete="off" placeholder="Ex.: 450"><div class="quick" id="kgq"><button type="button" class="b" data-g="100">100 g</button><button type="button" class="b" data-g="200">200 g</button><button type="button" class="b" data-g="300">300 g</button><button type="button" class="b" data-g="500">500 g</button></div><p class="dres" id="kgp"></p><div class="acts"><button type="button" class="b" id="kgc">Cancelar</button><button class="b pri" type="submit">Lançar</button></div></form></div>
+<div class="dlg" id="edlg" hidden><form class="dbox" id="ef"><h2 id="et">Enviar pedido</h2><div id="eitens"></div><label for="eobs" style="display:block;margin-top:12px">Observação geral do pedido<input id="eobs" maxlength="160" autocomplete="off" placeholder="Ex.: trazer as bebidas primeiro"></label><div class="acts"><button type="button" class="b" id="ecan">Voltar</button><button class="b pri" type="submit" id="eok">Enviar pedido</button></div></form></div>
 <div class="dlg" id="mdlg" hidden><div class="dbox"><h2>Escolha a mesa</h2><div class="mgrid" id="mgrid"></div><div class="acts" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><button class="b" id="msem">Sem mesa</button><button class="b" id="mcan">Cancelar</button></div></div></div>
 <div class="dlg" id="fdlg" hidden><form class="dbox fbox" id="ff">
   <div class="fhead"><div><h2>Fechar conta</h2><p class="fsub" id="fsub"></p></div><button type="button" class="mini" id="fpre">Imprimir conferência</button></div>
@@ -487,13 +504,19 @@ let com=ls.get('rp_comanda',null)||{num:'',itens:{},taxa:true,pagto:'Pix',receb:
 const saveCom=()=>ls.set('rp_comanda',com);
 let abertas=ls.get('rp_abertas',null)||{};const saveAb=()=>ls.set('rp_abertas',abertas);
 const comVazia=()=>({num:'',mesa:'',balcao:false,itens:{},taxa:true,pagto:com.pagto,receb:'',pago:''});
-function estacionar(m){m=String(m||'');if(!m||String(com.mesa)!==m)return;abertas[m]={...JSON.parse(JSON.stringify(com)),impressa:hora()};saveAb();com=comVazia();saveCom();renderMenu();renderSlip();toast('Mesa '+pad(m)+' aguardando pagamento. Quando o garçom voltar, toque na mesa '+pad(m)+' e feche a conta.')}
-function carregarMesa(m){m=String(m);const temItens=Object.keys(com.itens||{}).length>0;if(temItens&&String(com.mesa)!==m){if(com.mesa&&!com.balcao){abertas[String(com.mesa)]={...JSON.parse(JSON.stringify(com))}}else{toast('A mesa '+pad(m)+' tem uma conta aguardando pagamento. Feche ou limpe a comanda atual primeiro.');return true}}com=abertas[m];delete abertas[m];saveAb();saveCom();$('#mdlg').hidden=true;renderMenu();renderSlip();toast('Mesa '+pad(m)+' carregada'+(com.impressa?' (conta impressa às '+com.impressa+')':'')+'. Agora é só fechar a conta.');return true}
+async function estacionar(m){m=String(m||'');if(!m||String(com.mesa)!==m||com.balcao)return;const h=hora(),ps=pedMesa(m),nv=novas();if(nv.length){const p=novoPed({itens:nv,cozinha:'-',impressa:h});meusPed.add(p.id);com.itens={};com.valores={};salvarPed(p).catch(falha)}for(const p of ps)salvarPed({...p,impressa:h}).catch(falha);com=comVazia();saveCom();renderMenu();renderSlip();toast('Mesa '+pad(m)+' aguardando pagamento. Quando o garçom voltar, toque na mesa '+pad(m)+' e feche a conta.')}
 const proxNum=()=>{let m=0;for(const v of vendasHoje){const n=parseInt(v.num!=null?v.num:v.comanda,10);if(n>m)m=n}return m+1};
 const fixCat=c=>c==='Prato feito e marmitex'?'Prato feito e Marmitex':c==='Pedra mista'?'Pedra Mista':c;
 const sortMenu=()=>{for(const m of menu){if(m.cat)m.cat=fixCat(m.cat);if(m.nome==='Comercial de picanha')m.nome='Comercial Picanha';if(m.nome==='Doces diversos')m.nome='Doces Diversos'}return menu.sort((a,b)=>(a.ordem||0)-(b.ordem||0))};
 const cats=()=>[...new Set(menu.map(m=>m.cat||'Outros'))];
-const linhas=()=>Object.entries(com.itens).map(([id,q])=>{const m=menu.find(x=>x.id===id);if(!m||!(q>0))return null;if(m.livre){const v=(com.valores||{})[id]||0;return v>0?{id,nome:m.nome,preco:v,q:1,un:'livre',cat:m.cat||'Outros'}:null}return{id,nome:m.nome,preco:cents(m.preco),q,un:m.un||'',cat:m.cat||'Outros'}}).filter(Boolean);
+const novas=()=>Object.entries(com.itens).map(([id,q])=>{const m=menu.find(x=>x.id===id);if(!m||!(q>0))return null;if(m.livre){const v=(com.valores||{})[id]||0;return v>0?{id,nome:m.nome,preco:v,q:1,un:'livre',cat:m.cat||'Outros'}:null}return{id,nome:m.nome,preco:cents(m.preco),q,un:m.un||'',cat:m.cat||'Outros'}}).filter(Boolean);
+let pedidos=[],pedVistos=null;const meusPed=new Set();
+const pedMesa=m=>m?pedidos.filter(p=>String(p.mesa)===String(m)).sort((a,b)=>(a.ts||0)-(b.ts||0)):[];
+const enviados=()=>com.balcao?[]:pedMesa(com.mesa);
+const linhas=()=>{const o=[],k={};for(const l of [...enviados().flatMap(p=>p.itens||[]),...novas()]){const c=l.id+'|'+l.preco;if(l.un!=='livre'&&k[c]){k[c].q=Math.round((k[c].q+Number(l.q))*1000)/1000;continue}const n={id:l.id,nome:l.nome,preco:Number(l.preco)||0,q:Number(l.q)||0,un:l.un||'',cat:l.cat||'Outros'};if(l.un!=='livre')k[c]=n;o.push(n)}return o};
+const impMesa=m=>{const p=pedMesa(m);return p.length&&p.every(x=>x.impressa)&&!abertas[String(m)]?p[p.length-1].impressa:''};
+const salvarPed=p=>db.collection('pedidos').doc(p.id).set(p);
+const novoPed=(o)=>({id:uid(),mesa:String(com.mesa),itens:[],obs:'',quem:window.caixaQuem||'',data:hoje(),hora:hora(),ts:Date.now(),aberto:true,cozinha:'',impressa:'',...o});
 function ajServ(sub,pago,com10){const full=Math.round(sub*.1);let serv=com10?full:0,extra=0;if(pago>0){if(pago<sub){serv=0;extra=pago-sub}else if(com10&&pago<=sub+full){serv=pago-sub}else{extra=pago-sub-serv}}return{serv,extra,total:sub+serv+extra,taxa:serv>0,servDif:com10&&serv>0&&serv!==full}}
 const calc=()=>{const sub=linhas().reduce((s,l)=>s+vl(l.preco,l.q),0);const serv=com.taxa?Math.round(sub*.1):0;return{sub,serv,total:sub+serv}};
 
@@ -514,11 +537,11 @@ function renderMenu(){
   $('#menu').innerHTML=html||`<p class="empty">${menu.length?'Nenhum item encontrado.':'O cardápio está vazio. Cadastre os itens na aba Cardápio.'}</p>`;
 }
 function renderSlip(){
-  const L=linhas(),{sub,serv,total}=calc();
+  const L=linhas(),N=novas(),env=enviados(),{sub,serv,total}=calc();
   $('#cnum').textContent=pad(proxNum());
-  $('#lines').innerHTML=L.length?L.map(l=>l.un==='livre'?`<li class="ln"><div class="qty"><button class="kgb" data-lv="${esc(l.id)}" aria-label="Alterar valor de ${esc(l.nome)}">Valor</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>valor cobrado</small></div><b>${R(l.preco)}</b></li>`:l.un==='kg'?`<li class="ln"><div class="qty"><button class="kgb" data-kg="${esc(l.id)}" aria-label="Alterar peso de ${esc(l.nome)}">${kgF(l.q)}</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>${R(l.preco)}/kg</small></div><b>${R(vl(l.preco,l.q))}</b></li>`:`<li class="ln"><div class="qty"><button data-d="-1" data-id="${esc(l.id)}" aria-label="${l.q>1?'Menos':'Remover'} ${esc(l.nome)}">${l.q>1?'−':'×'}</button><button class="qn" data-qd="${esc(l.id)}" aria-label="Digitar quantidade de ${esc(l.nome)}">${l.q}</button><button data-d="1" data-id="${esc(l.id)}" aria-label="Mais ${esc(l.nome)}">+</button></div><div>${esc(l.nome)}<small>${l.q} × ${R(l.preco)}</small></div><b>${R(l.preco*l.q)}</b></li>`).join(''):'<li class="empty">Toque nos itens do cardápio para lançar na comanda.</li>';
+  $('#lines').innerHTML=(N.length?(env.length?'<li class="lsep">Novos itens, ainda não enviados</li>':'')+N.map(l=>l.un==='livre'?`<li class="ln"><div class="qty"><button class="kgb" data-lv="${esc(l.id)}" aria-label="Alterar valor de ${esc(l.nome)}">Valor</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>valor cobrado</small></div><b>${R(l.preco)}</b></li>`:l.un==='kg'?`<li class="ln"><div class="qty"><button class="kgb" data-kg="${esc(l.id)}" aria-label="Alterar peso de ${esc(l.nome)}">${kgF(l.q)}</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>${R(l.preco)}/kg</small></div><b>${R(vl(l.preco,l.q))}</b></li>`:`<li class="ln"><div class="qty"><button data-d="-1" data-id="${esc(l.id)}" aria-label="${l.q>1?'Menos':'Remover'} ${esc(l.nome)}">${l.q>1?'−':'×'}</button><button class="qn" data-qd="${esc(l.id)}" aria-label="Digitar quantidade de ${esc(l.nome)}">${l.q}</button><button data-d="1" data-id="${esc(l.id)}" aria-label="Mais ${esc(l.nome)}">+</button></div><div>${esc(l.nome)}<small>${l.q} × ${R(l.preco)}</small></div><b>${R(l.preco*l.q)}</b></li>`).join(''):env.length?'':'<li class="empty">Toque nos itens do cardápio para lançar na comanda.</li>')+(env.length?'<li class="lsep">Já pedido por esta mesa</li>'+env.map(pedHTML).join(''):'');$('#envp').hidden=!(com.mesa&&!com.balcao&&N.length);if(com.mesa)$('#envp').textContent='Enviar pedido da mesa '+pad(com.mesa);
   $('#mesab').textContent=com.balcao?'Balcão':com.mesa?'Mesa '+pad(com.mesa):'Escolher mesa';$('#balc').setAttribute('aria-pressed',!!com.balcao);
-  $('#mlist').innerHTML=Array.from({length:MESAS},(_,i)=>{const a=abertas[String(i+1)];return `<button data-m="${i+1}" class="${a?(a.impressa?'esp':'abt'):''}" title="${a?(a.impressa?'Conta impressa às '+esc(a.impressa)+', aguardando pagamento':'Comanda aberta'):''}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`}).join('');{const ne=Object.values(abertas).filter(a=>a.impressa).length;$('#mleg').hidden=!ne;$('#mleg').textContent=ne===1?'1 mesa aguardando pagamento':ne+' mesas aguardando pagamento'}$('#imprm').hidden=!(com.mesa&&!com.balcao&&L.length);$('#cimp').hidden=!com.impressa;$('#cimp').textContent=com.impressa?'Conta impressa às '+com.impressa+' · aguardando pagamento':'';$('#mesab').classList.toggle('on',!!(com.mesa||com.balcao));
+  $('#mlist').innerHTML=Array.from({length:MESAS},(_,i)=>{const c=estM(i+1);return `<button data-m="${i+1}" class="${c}" title="${c==='esp'?'Conta impressa às '+esc(impMesa(i+1))+', aguardando pagamento':c?'Mesa com pedido':''}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`}).join('');{const cs=Array.from({length:MESAS},(_,i)=>estM(i+1)),ne=cs.filter(c=>c==='esp').length,na=cs.filter(c=>c==='abt').length;$('#mleg').hidden=!(ne||na);$('#mleg').textContent=[na?na+(na===1?' mesa com pedido':' mesas com pedido'):'',ne?ne+' aguardando pagamento':''].filter(Boolean).join(' · ')}const imp=com.balcao?'':impMesa(com.mesa);$('#imprm').hidden=!(com.mesa&&!com.balcao&&L.length);$('#cimp').hidden=!imp;$('#cimp').textContent=imp?'Conta impressa às '+imp+' · aguardando pagamento':'';$('#mesab').classList.toggle('on',!!(com.mesa||com.balcao));
   $('#sub').textContent=R(sub);
   $('#taxa').checked=!!com.taxa;
   $('#serv').textContent=com.taxa?'+ '+R(serv):'(sem taxa)';
@@ -529,6 +552,29 @@ function renderSlip(){
   $('#bt').textContent=R(total);
   $('#agora').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})+' · '+hora();
 }
+const estM=m=>impMesa(m)?'esp':pedMesa(m).length||abertas[String(m)]?'abt':'';
+const pedTot=i=>i.un==='livre'?Number(i.preco):vl(Number(i.preco),Number(i.q));
+const pedQ=i=>i.un==='kg'?kgF(i.q):i.un==='livre'?'':Number(i.q)+'× ';
+function pedHTML(p){return `<li class="pbl"><header><span>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}<br>${p.cozinha==='-'?'Lançado no caixa':p.cozinha?'Via da cozinha impressa às '+esc(p.cozinha):'Falta imprimir para a cozinha'}</span>${p.cozinha==='-'?'':`<button class="mini" data-ck="${esc(p.id)}">${p.cozinha?'Reimprimir':'Imprimir cozinha'}</button>`}</header>${(p.itens||[]).map((i,n)=>`<div class="pi"><span>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?`<span class="obs">${esc(i.obs)}</span>`:''}</span><b>${R(pedTot(i))}</b><button class="mini" data-pt="${esc(p.id)}" data-pn="${n}" aria-label="Tirar ${esc(i.nome)}">Tirar</button></div>`).join('')}${p.obs?`<span class="obs">Obs.: ${esc(p.obs)}</span>`:''}</li>`}
+function renderCoz(){const l=pedidos.filter(p=>!p.cozinha).sort((a,b)=>(a.ts||0)-(b.ts||0));$('#coz').hidden=!l.length;$('#coz').innerHTML=l.length?`<h2>${l.length===1?'1 pedido':l.length+' pedidos'} para a cozinha</h2>`+l.map(p=>`<div class="cz"><div><b>Mesa ${esc(pad(p.mesa))}</b> <small>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}</small>${(p.itens||[]).map(i=>`<p>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?` <span class="obs">(${esc(i.obs)})</span>`:''}</p>`).join('')}${p.obs?`<p class="obs">Obs.: ${esc(p.obs)}</p>`:''}</div><button class="b pri" data-ck="${esc(p.id)}">Imprimir</button></div>`).join(''):''}
+let som=null;document.addEventListener('pointerdown',()=>{try{som=som||new (window.AudioContext||window.webkitAudioContext)();if(som.state==='suspended')som.resume()}catch(e){}});
+function apito(){try{if(!som)return;for(const t of [0,.25]){const o=som.createOscillator(),g=som.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(som.destination);o.start(som.currentTime+t);o.stop(som.currentTime+t+.15)}}catch(e){}}
+function ouvirPedidos(){db.collection('pedidos').where('aberto','==',true).onSnapshot(s=>{pedidos=s.docs.map(x=>({...x.data(),id:x.id}));const ids=new Set(pedidos.map(p=>p.id)),nv=pedVistos?pedidos.filter(p=>!pedVistos.has(p.id)&&!meusPed.has(p.id)&&p.cozinha!=='-'):[];if(!(s.metadata&&s.metadata.fromCache)||pedVistos)pedVistos=new Set([...(pedVistos||[]),...ids]);renderCoz();renderSlip();if(!$('#fdlg').hidden){if(!linhas().length)$('#fdlg').hidden=true;else renderF()}if(nv.length){apito();toast(nv.length===1?'Pedido novo da mesa '+pad(nv[0].mesa)+'.':nv.length+' pedidos novos.')}},()=>{})}
+const cozHTML=p=>`<h1>COZINHA</h1><div class="g">MESA ${esc(pad(p.mesa))}</div><div class="c">${esc(diaBR(p.data))} ${esc(p.hora)}${p.quem?' - '+esc(p.quem):''}</div>${p.cozinha?'<div class="c">REIMPRESSÃO</div>':''}<hr>${(p.itens||[]).map(i=>`<div class="gi">${esc(i.un==='kg'?kgF(i.q):i.un==='livre'?'1x':Number(i.q)+'x')} ${esc(i.nome)}</div>${i.obs?`<div class="go">&gt;&gt; ${esc(i.obs)}</div>`:''}`).join('')}${p.obs?`<hr><div class="go">OBS.: ${esc(p.obs)}</div>`:''}<hr>`;
+async function imprimirCoz(id,b){const p=pedidos.find(x=>x.id===id);if(!p||!dl)return;if(b)b.disabled=true;
+  try{const lib=await loadPdf();await dl.save({filename:'Cupom cozinha mesa '+pad(p.mesa)+' '+String(p.hora).replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(p),p.data)});await salvarPed({...p,cozinha:hora()});toast('Pedido da mesa '+pad(p.mesa)+' enviado para a impressora.')}
+  catch(e){if(b)b.disabled=false;if(!(e&&e.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}}
+$('#coz').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)imprimirCoz(b.dataset.ck,b)});
+$('#envp').onclick=()=>{const n=novas();if(!n.length||!com.mesa)return;$('#et').textContent='Enviar pedido · Mesa '+pad(com.mesa);$('#eobs').value='';$('#eitens').innerHTML=n.map((l,i)=>`<div class="ei"><b>${esc(pedQ(l))}${l.un==='kg'?' ':''}${esc(l.nome)}</b><label for="eo${i}">Observação<input id="eo${i}" data-eo="${i}" maxlength="120" autocomplete="off" placeholder="Ex.: mal passada, sem cebola"></label></div>`).join('');$('#eok').disabled=false;$('#edlg').hidden=false};
+$('#ecan').onclick=()=>{$('#edlg').hidden=true};
+$('#edlg').addEventListener('click',e=>{if(e.target===$('#edlg'))$('#edlg').hidden=true});
+$('#ef').addEventListener('submit',async e=>{e.preventDefault();const n=novas();if(!n.length||!com.mesa)return;$('#eok').disabled=true;
+  const p=novoPed({itens:n.map((l,i)=>{const o=(($('#eitens [data-eo="'+i+'"]')||{}).value||'').trim();return o?{...l,obs:o}:l}),obs:$('#eobs').value.trim()});meusPed.add(p.id);
+  try{await salvarPed(p);com.itens={};com.valores={};saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast('Pedido da mesa '+pad(p.mesa)+' enviado para o caixa.')}catch(err){falha();$('#eok').disabled=false}});
+const ptir={};
+async function tirarPed(b){const id=b.dataset.pt,n=+b.dataset.pn,k=id+n;if(!ptir[k]){ptir[k]=setTimeout(()=>{delete ptir[k];renderSlip()},4000);b.textContent='Tirar 1?';b.classList.add('warn');return}
+  clearTimeout(ptir[k]);delete ptir[k];const p=pedidos.find(x=>x.id===id);if(!p)return;const it=(p.itens||[]).map(x=>({...x})),x=it[n];if(!x)return;if(!x.un&&x.q>1)x.q--;else it.splice(n,1);
+  try{await salvarPed({...p,itens:it,aberto:it.length>0});toast(x.nome+' tirado da mesa '+pad(p.mesa)+'.'+(p.cozinha&&p.cozinha!=='-'?' Avise a cozinha.':''))}catch(e){falha()}}
 function renderVendas(){
   const ok=vendas.filter(v=>!v.cancelada);
   const tot=ok.reduce((s,v)=>s+(v.total||0),0),serv=ok.reduce((s,v)=>s+(v.serv||0),0),n=ok.length;
@@ -612,7 +658,7 @@ async function conectar(){
   if(!d){abPronto=true;checarAb();return}
   db=d;mode='db';setStatus();
   db.collection('cardapio').onSnapshot(s=>{menu=s.docs.map(x=>({...x.data(),id:x.id}));sortMenu();renderAll()},()=>{});
-  aberturas={};ouvirVendas();ouvirHoje();ouvirDias();ouvirAberturas();ouvirFechamentos();ouvirRetiradas();
+  aberturas={};ouvirVendas();ouvirHoje();ouvirDias();ouvirAberturas();ouvirFechamentos();ouvirRetiradas();ouvirPedidos();
 }
 
 function mexer(id,d){const n=(com.itens[id]||0)+d;if(n>0)com.itens[id]=n;else delete com.itens[id];saveCom();renderMenu();renderSlip()}
@@ -660,6 +706,9 @@ function rcPDF(lib,html,dataDia){
     else if(c.tagName==='HR')ops.push({k:'hr'});
     else if(c.classList.contains('l')){const sp=c.querySelectorAll('span');ops.push({k:'l',a:tx(sp[0]),r:tx(sp[1]),s:c.classList.contains('t')?10.5:9,b:1})}
     else if(c.classList.contains('ri'))walk(c);
+    else if(c.classList.contains('g'))ops.push({k:'c',t:tx(c),s:22,b:1});
+    else if(c.classList.contains('gi'))ops.push({k:'p',t:tx(c),s:14,b:1});
+    else if(c.classList.contains('go'))ops.push({k:'p',t:tx(c),s:12,b:1});
     else if(c.classList.contains('c'))ops.push({k:'c',t:tx(c),s:9,b:1});
     else ops.push({k:'p',t:tx(c),s:c.classList.contains('t')?10:9,b:1});
   }};
@@ -864,24 +913,30 @@ $('#kgv').addEventListener('input',prevKg);
 $('#kgq').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;$('#kgv').value=b.dataset.g;prevKg();$('#kgv').focus()});
 $('#kgc').onclick=()=>{$('#dlg').hidden=true};
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dlg').hidden=true;$('#sdlg').hidden=true;$('#rdlg').hidden=true;$('#ldlg').hidden=true;$('#qdlg').hidden=true;$('#pdlg').hidden=true;$('#tdlg').hidden=true;$('#mdlg').hidden=true;$('#fdlg').hidden=true;$('#cdlg').hidden=true;if(!$('#adlg').hidden){abAdiado[abData]=true;$('#adlg').hidden=true}}});
-function abrirMesa(){$('#mgrid').innerHTML=Array.from({length:MESAS},(_,i)=>`<button data-m="${i+1}" class="${abertas[String(i+1)]?(abertas[String(i+1)].impressa?'esp':'abt'):''}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`).join('');$('#mdlg').hidden=false;const sel=$('#mgrid [aria-pressed=true]')||$('#mgrid button');sel.focus()}
-const setMesa=m=>{if(m&&abertas[String(m)]&&carregarMesa(m))return;const temItens=Object.keys(com.itens||{}).length>0;if(m&&temItens&&com.mesa&&!com.balcao&&String(com.mesa)!==String(m)&&com.impressa){abertas[String(com.mesa)]={...JSON.parse(JSON.stringify(com))};saveAb();com=comVazia();renderMenu()}if(com.balcao){com.balcao=false;com.taxa=true}com.mesa=m;saveCom();$('#mdlg').hidden=true;renderSlip()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#edlg').hidden=true;$('#dlg').hidden=true;$('#sdlg').hidden=true;$('#rdlg').hidden=true;$('#ldlg').hidden=true;$('#qdlg').hidden=true;$('#pdlg').hidden=true;$('#tdlg').hidden=true;$('#mdlg').hidden=true;$('#fdlg').hidden=true;$('#cdlg').hidden=true;if(!$('#adlg').hidden){abAdiado[abData]=true;$('#adlg').hidden=true}}});
+function abrirMesa(){$('#mgrid').innerHTML=Array.from({length:MESAS},(_,i)=>`<button data-m="${i+1}" class="${estM(i+1)}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`).join('');$('#mdlg').hidden=false;const sel=$('#mgrid [aria-pressed=true]')||$('#mgrid button');sel.focus()}
+const setMesa=m=>{m=String(m||'');const tem=Object.keys(com.itens||{}).length>0,at=com.balcao?'':String(com.mesa||'');
+  if(m!==at){
+    if(at&&tem&&(pedMesa(at).length||(m&&(abertas[m]||pedMesa(m).length)))){abertas[at]=JSON.parse(JSON.stringify(com));saveAb();com=comVazia()}
+    else if(at&&!tem)com=comVazia();
+    if(m&&abertas[m]){if(Object.keys(com.itens||{}).length){toast('A mesa '+pad(m)+' tem itens ainda não enviados. Feche ou limpe a comanda atual primeiro.');return}com=abertas[m];delete abertas[m];saveAb()}
+  }
+  if(com.balcao){com.balcao=false;com.taxa=true}com.mesa=m;saveCom();$('#mdlg').hidden=true;renderMenu();renderSlip()};
 $('#mesab').onclick=abrirMesa;
 $('#mgrid').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)setMesa(b.dataset.m)});
 $('#msem').onclick=()=>setMesa('');
-$('#balc').onclick=()=>{if(com.balcao){com.balcao=false;com.taxa=true}else{com.balcao=true;com.mesa='';com.taxa=false}saveCom();renderSlip()};
+$('#balc').onclick=()=>{if(!com.balcao&&pedMesa(com.mesa).length)setMesa('');if(com.balcao){com.balcao=false;com.taxa=true}else{com.balcao=true;com.mesa='';com.taxa=false}saveCom();renderSlip()};
 $('#mlist').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)setMesa(String(com.mesa)===b.dataset.m?'':b.dataset.m)});
 $('#mcan').onclick=()=>{$('#mdlg').hidden=true};
 $('#mdlg').addEventListener('click',e=>{if(e.target===$('#mdlg'))$('#mdlg').hidden=true});
 $('#kgf').addEventListener('submit',e=>{e.preventDefault();const k=parseKg($('#kgv').value);if(!k){$('#kgv').focus();return}com.itens[kgId]=k;saveCom();$('#dlg').hidden=true;renderMenu();renderSlip()});
 $('#menu').addEventListener('click',e=>{const qd=e.target.closest('[data-qd]');if(qd){abrirQtd(qd.dataset.qd);return}const x=e.target.closest('.rm');if(x){const m=menu.find(y=>y.id===x.dataset.rm);if(m&&(m.un==='kg'||m.livre)){delete com.itens[m.id];if(com.valores)delete com.valores[m.id];saveCom();renderMenu();renderSlip()}else mexer(x.dataset.rm,-1);return}const b=e.target.closest('.it');if(!b)return;const m=menu.find(x=>x.id===b.dataset.id);if(m&&m.livre)abrirLivre(m.id);else if(m&&m.un==='kg')abrirKg(m.id);else mexer(b.dataset.id,1)});
-$('#lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lv)abrirLivre(b.dataset.lv);else if(b.dataset.qd)abrirQtd(b.dataset.qd);else if(b.dataset.kg)abrirKg(b.dataset.kg);else if(b.dataset.x){delete com.itens[b.dataset.x];saveCom();renderMenu();renderSlip()}else if(b.dataset.d)mexer(b.dataset.id,+b.dataset.d)});
+$('#lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){imprimirCoz(b.dataset.ck,b);return}if(b.dataset.pt){tirarPed(b);return}if(b.dataset.lv)abrirLivre(b.dataset.lv);else if(b.dataset.qd)abrirQtd(b.dataset.qd);else if(b.dataset.kg)abrirKg(b.dataset.kg);else if(b.dataset.x){delete com.itens[b.dataset.x];saveCom();renderMenu();renderSlip()}else if(b.dataset.d)mexer(b.dataset.id,+b.dataset.d)});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){filtro=b.dataset.c;renderMenu()}});
 $('#busca').addEventListener('input',e=>{busca=e.target.value;renderMenu()});
 $('#taxa').addEventListener('change',e=>{com.taxa=e.target.checked;saveCom();renderSlip()});
 $('#vercom').onclick=()=>$('#slipwrap').scrollIntoView({behavior:'smooth'});
-$('#limpar').onclick=()=>{if(!linhas().length&&!com.mesa&&!com.balcao)return;const prev=JSON.parse(JSON.stringify(com));com={num:'',mesa:'',balcao:false,itens:{},taxa:true,pagto:prev.pagto,receb:'',pago:''};saveCom();renderMenu();renderSlip();toast('Comanda limpa.','Desfazer',()=>{com=prev;saveCom();renderMenu();renderSlip()})};
+$('#limpar').onclick=()=>{if(!novas().length&&!com.mesa&&!com.balcao)return;const prev=JSON.parse(JSON.stringify(com));com={num:'',mesa:'',balcao:false,itens:{},taxa:true,pagto:prev.pagto,receb:'',pago:''};saveCom();renderMenu();renderSlip();toast('Comanda limpa.','Desfazer',()=>{com=prev;saveCom();renderMenu();renderSlip()})};
 const PLAB={Dinheiro:'Dinheiro','Crédito':'Cartão de Crédito','Débito':'Cartão de Débito',Pix:'Pix',Misto:'Dividido'};
 let F={x:null,p:null,receb:'',pessoas:1,pago:'',split:null};
 function splitOk(){const S=F.split;if(!S||F.x===null)return null;const va=parseMoney(S.va),vb=parseMoney(S.vb);if(!S.a||!S.b||S.a===S.b||!(va>0)||!(vb>0))return null;return [{f:S.a,v:va},{f:S.b,v:vb}]}
@@ -906,7 +961,7 @@ function renderF(){
   $('#fok').disabled=F.x===null||(S?!splitOk():!F.p);
   $('#fhint').textContent=S?(F.x===null?'Marque se teve 10%.':splitOk()?'':'Complete as duas formas de pagamento.'):F.x===null&&!F.p?'Marque se teve 10% e a forma de pagamento.':F.x===null?'Marque se teve 10%.':!F.p?'Escolha a forma de pagamento.':'';
 }
-$('#fechar').onclick=()=>{if(!linhas().length)return;F={x:com.balcao?false:com.taxa!==false,p:null,receb:'',pessoas:1,pago:'',split:null};$('#fxbox').hidden=true;$('#fxt').hidden=false;$('#fpago').value='';$('#fsub').textContent=[com.balcao?'Balcão':com.mesa?'Mesa '+pad(com.mesa):'Sem mesa','Comanda '+pad(proxNum())].join(' · ');renderF();$('#fdlg').hidden=false;$('#fx button').focus()};
+$('#fechar').onclick=()=>{if(!linhas().length)return;F={x:com.balcao?false:com.taxa!==false,p:null,receb:'',pessoas:1,pago:'',split:null};$('#fxbox').hidden=true;$('#fxt').hidden=false;$('#fpago').value='';$('#fsub').textContent=[com.balcao?'Balcão':com.mesa?'Mesa '+pad(com.mesa):'Sem mesa','Comanda '+pad(proxNum())].join(' · ');renderF();$('#fdlg').hidden=false;$('#fx button').focus();if(enviados().some(p=>!p.cozinha))toast('Atenção: esta mesa tem pedido que ainda não foi impresso para a cozinha.')};
 $('#fx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.x=b.dataset.x==='1';com.taxa=F.x;saveCom();renderSlip();renderF()});
 $('#fp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.p=b.dataset.p;renderF();if(F.p==='Dinheiro')$('#receb').focus()});
 $('#receb').addEventListener('input',e=>{F.receb=e.target.value;renderF()});
@@ -925,16 +980,17 @@ $('#ff').addEventListener('submit',e=>{e.preventDefault();if(F.x===null)return;i
 $('#fxt').onclick=()=>{$('#fxt').hidden=true;$('#fxbox').hidden=false;$('#fpago').focus()};
 $('#fpago').addEventListener('input',e=>{F.pago=e.target.value;renderF()});
 async function registrar(){
-  const L=linhas();if(!L.length)return;
+  const env=enviados(),L=linhas();if(!L.length)return;
   const {sub}=calc();const pg=com.pago?parseMoney(com.pago):0,aj=ajServ(sub,pg,!!com.taxa),serv=aj.serv,extra=aj.extra,total=aj.total;
   const v={extra,id:uid(),data:hoje(),hora:hora(),ts:Date.now(),num:proxNum(),comanda:pad(proxNum()),mesa:com.balcao?'':com.mesa||'',balcao:!!com.balcao,itens:L.map(l=>({nome:l.nome,preco:l.preco,q:l.q,un:l.un,c:l.cat})),sub,serv,taxa:aj.taxa,servDif:aj.servDif,total,pagto:com.pagto,...(com.pagto==='Misto'&&com.pagtos?{pagtos:com.pagtos}:{}),pessoas:F.pessoas||1,receb:com.pagto==='Dinheiro'?parseMoney(com.receb):0,troco:com.pagto==='Dinheiro'&&parseMoney(com.receb)>total?parseMoney(com.receb)-total:0,cancelada:false};
   $('#fok').disabled=true;
   try{await salvarVenda(v)}catch(e){falha();renderF();return}
+  for(const p of env)salvarPed({...p,aberto:false,venda:v.id}).catch(falha);
   $('#fdlg').hidden=true;
   if($('#fimp').checked)setTimeout(()=>abrirCupom({...v,tipo:'pago'}),60);
   const prev=JSON.parse(JSON.stringify(com));
   com={num:'',mesa:'',balcao:false,itens:{},taxa:true,pagto:prev.pagto,receb:'',pago:''};saveCom();renderMenu();renderSlip();
-  toast(`${v.balcao?'Balcão · ':v.mesa?'Mesa '+pad(v.mesa)+' · ':''}${v.comanda==='—'?'Conta fechada':'Comanda '+v.comanda+' fechada'}: ${R(total)}`,'Desfazer',async()=>{try{await apagarVenda(v.id);com=prev;saveCom();renderMenu();renderSlip()}catch(e){falha()}});
+  toast(`${v.balcao?'Balcão · ':v.mesa?'Mesa '+pad(v.mesa)+' · ':''}${v.comanda==='—'?'Conta fechada':'Comanda '+v.comanda+' fechada'}: ${R(total)}`,'Desfazer',async()=>{try{await apagarVenda(v.id);for(const p of env)await salvarPed({...p,aberto:true});com=prev;saveCom();renderMenu();renderSlip()}catch(e){falha()}});
 };
 $('#dia').addEventListener('change',e=>{if(e.target.value){dia=e.target.value;ouvirVendas()}});
 const pend={},pex={};
@@ -995,7 +1051,7 @@ conectar();
 </script>
 <script>
 (()=>{
-const $=s=>document.querySelector(s),COLS=['cardapio','vendas','dias','aberturas','fechamentos','retiradas'];
+const $=s=>document.querySelector(s),COLS=['cardapio','vendas','dias','aberturas','fechamentos','retiradas','pedidos'];
 const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 async function salvar({filename,data}){
   const tipo=/\.pdf$/i.test(filename)?'application/pdf':/\.csv$/i.test(filename)?'text/csv;charset=utf-8':'application/json';
@@ -1018,7 +1074,7 @@ async function mudou(u){
   catch(e){try{ok=e.code==='unavailable'&&localStorage.getItem(K)==='1'}catch(x){}
     if(!ok){$('#ph').textContent='Não foi possível abrir';msg(e.code==='unavailable'?'Sem internet. Confira a conexão e recarregue a página.':'Este usuário ainda não foi liberado para o caixa.');$('#psair').hidden=false;return}}
   if(!ok){$('#ph').textContent='Usuário não liberado';msg(u.email+' ainda não foi liberado para o caixa.');$('#psair').hidden=false;return}
-  ligado=true;$('#cquem').textContent='Conectado como '+u.email;$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();
+  ligado=true;window.caixaQuem=(u.displayName||u.email.split('@')[0]);$('#cquem').textContent='Conectado como '+u.email;$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();
 }
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();if($('#pcampos').hidden)return;msg('');$('#pb').disabled=true;$('#pb').textContent='Entrando…';
   try{await window.caixaFB.entrar($('#pe').value.trim(),$('#ps').value);$('#ps').value=''}catch(err){msg(erros[err.code]||'Não foi possível entrar. Tente de novo.')}
