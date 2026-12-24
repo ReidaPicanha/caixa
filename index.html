@@ -140,7 +140,7 @@ tr.cur td{background:var(--panel)}
 #aldlg .dbox{width:min(480px,100%)}#aldlg .dbox input{font:500 16px Inter,sans-serif;min-height:48px}.altb{width:100%;margin:8px 0 0;border-color:var(--gold);color:var(--gold)}
 .mud{margin:4px 0!important;font-weight:700}.mud.x{color:#ff8a78}.mud.f{color:#7fe0a4}
 .mgrid button:disabled{opacity:.3;cursor:not-allowed}#tmg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.blist{display:grid;gap:6px;margin:-6px 0 14px}.blist:empty{display:none}.blist button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font-weight:700;font-size:15px;padding:6px 10px;cursor:pointer;overflow-wrap:anywhere;line-height:1.2}
+.blist{display:grid;gap:6px;margin:-6px 0 14px}.blist:empty{display:none}.blist button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font-weight:700;font-size:14px;padding:6px 3px;cursor:pointer;overflow-wrap:anywhere;line-height:1.2}
 .blist .ped{background:#ffd43b;border-color:#ffd43b;color:#000}.blist .coz{background:#17803f;border-color:#17803f;color:#fff}.blist .esp{background:#d0190f;border-color:#d0190f;color:#fff}.blist [aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:860px){.blist{grid-template-columns:repeat(2,minmax(0,1fr))}}#bdlg input{font:500 18px Inter,sans-serif}.gmodo #balc small{display:none}
 .ei{border-bottom:1px dashed var(--line);padding:8px 0}.ei b{display:block}
@@ -868,7 +868,7 @@ function rcPDF(lib,html,dataDia){
     }
     return y+M+4};
   const tmp=new lib.jsPDF({unit:'mm',format:[W,200],orientation:'portrait'});
-  const H=Math.max(60,Math.ceil(lay(tmp,false)));
+  const H=Math.max(74,Math.ceil(lay(tmp,false)));
   const doc=new lib.jsPDF({unit:'mm',format:[W,H],orientation:'portrait'});
   doc.setProperties({title:'Rei da Picanha',subject:'dia '+(dataDia||hoje())});lay(doc,true);
   return doc.output('arraybuffer');
