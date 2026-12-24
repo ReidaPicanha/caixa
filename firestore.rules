@@ -2,18 +2,48 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Só entra quem fez login E está na lista de usuários liberados (coleção "usuarios").
-    function liberado() {
+    // Somente estas duas contas sao administradoras: reidapicanhanapedra01 e maurovca.
+    function admin() {
+      return request.auth != null && request.auth.uid in ['xW6bpkxfUeSbnjDQvDMB4UydnNB3', 'OHgCqVR1erYTj4lZkolLLHzS2543'];
+    }
+    function eu() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    // Garcom aprovado (fixo, ou ate a data em "ate").
+    function garcom() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && eu().papel == 'garcom' && eu().status == 'aprovado'
+        && (eu().get('ate', null) == null || request.time < eu().ate);
     }
-    // A lista de usuários liberados só é lida pelo próprio usuário; ninguém altera pelo app.
+    // Pedido de acesso: sempre como garcom e sempre pendente.
+    function pedidoDeAcesso(uid) {
+      return request.auth != null && request.auth.uid == uid && !admin()
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'papel', 'status', 'ts'])
+        && request.resource.data.papel == 'garcom' && request.resource.data.status == 'pendente'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 60;
+    }
     match /usuarios/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
+      allow read: if admin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if pedidoDeAcesso(uid);
+      allow update: if (admin() && resource.data.papel == 'garcom' && request.resource.data.papel == 'garcom')
+        || (pedidoDeAcesso(uid) && resource.data.papel == 'garcom' && resource.data.status != 'bloqueado');
+      allow delete: if admin() && resource.data.papel == 'garcom';
     }
-    match /{colecao}/{doc=**} {
-      allow read, write: if colecao != 'usuarios' && liberado();
+    match /cardapio/{id} {
+      allow read: if admin() || garcom();
+      allow write: if admin();
+    }
+    // Garcom so ve pedidos de mesas abertas e so envia pedido novo no proprio nome.
+    match /pedidos/{id} {
+      allow read: if admin() || (resource.data.aberto == true && garcom());
+      allow create: if admin() || (garcom() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.aberto == true && request.resource.data.cozinha == '' && request.resource.data.impressa == '');
+      allow update, delete: if admin();
+    }
+    match /{colecao}/{id} {
+      allow read, write: if admin() && colecao in ['vendas', 'dias', 'aberturas', 'fechamentos', 'retiradas'];
     }
   }
 }
