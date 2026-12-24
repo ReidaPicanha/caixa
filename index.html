@@ -99,8 +99,12 @@ tr.cur td{background:var(--panel)}
 .mlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .mlist button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font:700 15px Montserrat,sans-serif;font-size:16px;cursor:pointer;font-variant-numeric:tabular-nums}
 .mlist button:hover{border-color:var(--red2)}
-.mlist button.esp,.mgrid button.esp{border-color:#e0a100;color:#ffcf4a;box-shadow:inset 0 -4px 0 #e0a100}
-.mlist button.abt,.mgrid button.abt{box-shadow:inset 0 -4px 0 var(--red2)}
+.mlist button.ped,.mgrid button.ped,.lg i.ped{background:#f5821f;border-color:#f5821f;color:#000}
+.mlist button.coz,.mgrid button.coz,.lg i.coz{background:#17803f;border-color:#17803f;color:#fff}
+.mlist button.esp,.mgrid button.esp,.lg i.esp{background:#ffd43b;border-color:#ffd43b;color:#000}
+.lg{display:grid;gap:4px;margin:0 0 10px;font-size:13px;line-height:1.25;color:var(--mut)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:14px;height:14px;border-radius:4px;flex:none}
+@media(max-width:860px){.lg{display:flex;flex-wrap:wrap;gap:4px 14px}}
+.mlist button.ras,.mgrid button.ras{box-shadow:inset 0 -4px 0 var(--red2)}
 .mleg{margin:10px 2px 0;font-size:13px;color:#ffcf4a;line-height:1.3}
 .mleg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#e0a100;margin-right:6px;vertical-align:-1px}
 .gmodo .tabs,.gmodo #abb,.gmodo #gavh,.gmodo #fcb,.gmodo #gdeve,.gmodo #balc,.gmodo #coz,.gmodo #imprm,.gmodo #fechar,.gmodo #cnum,.gmodo #cbak,.gmodo #cimpt,.gmodo [data-ck],.gmodo [data-pt]{display:none!important}
@@ -130,7 +134,7 @@ tr.cur td{background:var(--panel)}
 .rc .g{font:700 26px/1.2 'Courier New',Courier,monospace;text-align:center;margin:4px 0}.rc .gi{font-size:17px;margin-top:6px}.rc .go{font-size:15px}
 .imprm{width:100%;margin:12px 0 0;min-height:48px}
 .cimp{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#3a2c00;color:#ffcf4a;font-size:14px;font-weight:600}
-.mlist button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.mlist button[aria-pressed=true],.mgrid button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .search{flex:1 1 220px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--btn);font-size:16px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
@@ -237,7 +241,7 @@ tr.cx td.n b{text-decoration:line-through}
 .mesab.on{background:var(--red2);border-color:var(--red2);color:#fff}
 .mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .mgrid button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--btn);cursor:pointer;font:700 17px Montserrat,sans-serif}
-.mgrid button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+
 .fbox{width:min(460px,100%)}
 .fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .fhead .mini{flex:none}
@@ -333,7 +337,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
 <main>
 <section class="view" id="v-caixa">
   <div class="pos">
-    <aside class="mesas" aria-label="Balcão e mesas"><button class="balc" id="balc" aria-pressed="false">Balcão<small>Sem 10%</small></button><h2>Mesas</h2><div class="mlist" id="mlist"></div><p class="mleg" id="mleg" hidden></p></aside>
+    <aside class="mesas" aria-label="Balcão e mesas"><button class="balc" id="balc" aria-pressed="false">Balcão<small>Sem 10%</small></button><h2>Mesas</h2><div class="lg" id="mleg"></div><div class="mlist" id="mlist"></div></aside>
     <div>
       <div id="coz" hidden aria-live="polite"></div>
       <div class="tools"><input class="search" id="busca" type="search" placeholder="Buscar item do cardápio" aria-label="Buscar item"></div>
@@ -567,7 +571,7 @@ function renderSlip(){
   $('#cnum').textContent=pad(proxNum());
   $('#lines').innerHTML=(N.length?(env.length?'<li class="lsep">Novos itens, ainda não enviados</li>':'')+N.map(l=>l.un==='livre'?`<li class="ln"><div class="qty"><button class="kgb" data-lv="${esc(l.id)}" aria-label="Alterar valor de ${esc(l.nome)}">Valor</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>valor cobrado</small></div><b>${R(l.preco)}</b></li>`:l.un==='kg'?`<li class="ln"><div class="qty"><button class="kgb" data-kg="${esc(l.id)}" aria-label="Alterar peso de ${esc(l.nome)}">${kgF(l.q)}</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>${R(l.preco)}/kg</small></div><b>${R(vl(l.preco,l.q))}</b></li>`:`<li class="ln"><div class="qty"><button data-d="-1" data-id="${esc(l.id)}" aria-label="${l.q>1?'Menos':'Remover'} ${esc(l.nome)}">${l.q>1?'−':'×'}</button><button class="qn" data-qd="${esc(l.id)}" aria-label="Digitar quantidade de ${esc(l.nome)}">${l.q}</button><button data-d="1" data-id="${esc(l.id)}" aria-label="Mais ${esc(l.nome)}">+</button></div><div>${esc(l.nome)}<small>${l.q} × ${R(l.preco)}</small>${gruposNota(l).filter(g=>g.o).map(g=>`<span class="obs">${l.q>1?g.q+'× ':''}${esc(g.o)}</span>`).join('')}</div><b>${R(l.preco*l.q)}</b></li>`).join(''):env.length?'':'<li class="empty">Toque nos itens do cardápio para lançar na comanda.</li>')+(env.length?'<li class="lsep">Já pedido por esta mesa</li>'+env.map(pedHTML).join(''):'');$('#envp').hidden=!((com.mesa||com.balcao)&&N.length);$('#envp').textContent=com.balcao?(com.cozImp?'Imprimir cozinha de novo':'Imprimir pedido para a cozinha'):'Enviar pedido da mesa '+pad(com.mesa);
   $('#mesab').textContent=com.balcao?'Balcão':com.mesa?'Mesa '+pad(com.mesa):'Escolher mesa';$('#balc').setAttribute('aria-pressed',!!com.balcao);
-  $('#mlist').innerHTML=Array.from({length:MESAS},(_,i)=>{const c=estM(i+1);return `<button data-m="${i+1}" class="${c}" title="${c==='esp'?'Conta impressa às '+esc(impMesa(i+1))+', aguardando pagamento':c?'Mesa com pedido':''}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`}).join('');{const cs=Array.from({length:MESAS},(_,i)=>estM(i+1)),ne=cs.filter(c=>c==='esp').length,na=cs.filter(c=>c==='abt').length;$('#mleg').hidden=!(ne||na);$('#mleg').textContent=[na?na+(na===1?' mesa com pedido':' mesas com pedido'):'',ne?ne+' aguardando pagamento':''].filter(Boolean).join(' · ')}const imp=com.balcao?'':impMesa(com.mesa);$('#imprm').hidden=!(com.mesa&&!com.balcao&&L.length);$('#cimp').hidden=!imp;$('#cimp').textContent=imp?'Conta impressa às '+imp+' · aguardando pagamento':'';$('#mesab').classList.toggle('on',!!(com.mesa||com.balcao));
+  $('#mlist').innerHTML=Array.from({length:MESAS},(_,i)=>{const c=estM(i+1);return `<button data-m="${i+1}" class="${c}" title="Mesa ${pad(i+1)}: ${ETT[c]}" aria-label="Mesa ${pad(i+1)}, ${ETT[c]}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`}).join('');{const cs=Array.from({length:MESAS},(_,i)=>estM(i+1));$('#mleg').innerHTML=Object.keys(ETP).map(k=>{const n=cs.filter(c=>c===k).length;return `<span><i class="${k}"></i>${ETP[k]}${n?` (${n})`:''}</span>`}).join('')}const imp=com.balcao?'':impMesa(com.mesa);$('#imprm').hidden=!(com.mesa&&!com.balcao&&L.length);$('#cimp').hidden=!imp;$('#cimp').textContent=imp?'Conta impressa às '+imp+' · aguardando pagamento':'';$('#mesab').classList.toggle('on',!!(com.mesa||com.balcao));
   $('#sub').textContent=R(sub);
   $('#taxa').checked=!!com.taxa;
   $('#serv').textContent=com.taxa?'+ '+R(serv):'(sem taxa)';
@@ -578,7 +582,8 @@ function renderSlip(){
   $('#bt').textContent=R(total);
   $('#agora').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})+' · '+hora();
 }
-const estM=m=>impMesa(m)?'esp':pedMesa(m).length||abertas[String(m)]?'abt':'';
+const estM=m=>{const p=pedMesa(m);return impMesa(m)?'esp':p.length?(p.some(x=>!x.cozinha)?'ped':'coz'):abertas[String(m)]?'ras':''};
+const ETP={ped:'Pedido chegou',coz:'Na cozinha',esp:'Falta pagar'},ETT={ped:'pedido chegou, falta imprimir para a cozinha',coz:'pedido já foi para a cozinha',esp:'conta impressa, falta pagar',ras:'itens ainda não enviados','':'livre'};
 const pedTot=i=>i.un==='livre'?Number(i.preco):vl(Number(i.preco),Number(i.q));
 const pedQ=i=>i.un==='kg'?kgF(i.q):i.un==='livre'?'':Number(i.q)+'× ';
 function pedHTML(p){return `<li class="pbl"><header><span>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}<br>${p.cozinha==='-'?'Lançado no caixa':p.cozinha?'Via da cozinha impressa às '+esc(p.cozinha):'Falta imprimir para a cozinha'}</span>${p.cozinha==='-'?'':`<button class="mini" data-ck="${esc(p.id)}">${p.cozinha?'Reimprimir':'Imprimir cozinha'}</button>`}</header>${(p.itens||[]).map((i,n)=>`<div class="pi"><span>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?`<span class="obs">${esc(i.obs)}</span>`:''}</span><b>${R(pedTot(i))}</b><button class="mini" data-pt="${esc(p.id)}" data-pn="${n}" aria-label="Tirar ${esc(i.nome)}">Tirar</button></div>`).join('')}${p.obs?`<span class="obs">Obs.: ${esc(p.obs)}</span>`:''}</li>`}
