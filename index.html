@@ -144,6 +144,7 @@ tr.cur td{background:var(--panel)}
 .blist .ped{background:#ffd43b;border-color:#ffd43b;color:#000}.blist .coz{background:#17803f;border-color:#17803f;color:#fff}.blist .esp{background:#d0190f;border-color:#d0190f;color:#fff}.blist [aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
 @media(max-width:860px){.blist{grid-template-columns:repeat(2,minmax(0,1fr))}}#bdlg input{font:500 18px Inter,sans-serif}.gmodo #balc small{display:none}
 .cps{border:0;padding:0;margin:8px 0 12px}.cps legend{font-size:14px;color:var(--mut);padding:0;margin:0 0 6px}.cps div{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center}.cps button{min-height:54px;border-radius:10px;border:1px solid var(--line);background:var(--btn);font:800 24px Montserrat,sans-serif;cursor:pointer}.cps output{text-align:center;font:800 20px Montserrat,sans-serif}#edlg .dbox input,#aldlg .dbox input,#ndlg .dbox input,#bdlg .dbox input{color:var(--ink)}#edlg .dbox input::placeholder,#aldlg .dbox input::placeholder,#ndlg .dbox input::placeholder,#bdlg .dbox input::placeholder{color:#8a8480}.eo3.dois div{grid-template-columns:repeat(2,minmax(0,1fr))}
+#auto{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:14px;font-size:15px;color:var(--mut)}#auto[hidden]{display:none}#auto.on{border-color:#17803f;color:#7fe0a4;font-weight:600}#auto .mini{min-height:44px;flex:none}@media(max-width:700px){#auto{display:none}}
 .ei{border-bottom:1px dashed var(--line);padding:8px 0}.ei b{display:block}
 #edlg .dbox{width:min(460px,100%)}#edlg .dbox input{font:500 16px Inter,sans-serif;min-height:48px}
 .rc .g{font:700 26px/1.2 'Courier New',Courier,monospace;text-align:center;margin:4px 0}.rc .gi{font-size:17px;margin-top:6px}.rc .go{font-size:15px}
@@ -355,7 +356,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
   <div class="pos">
     <aside class="mesas" aria-label="Balcão e mesas"><button class="balc" id="balc" aria-pressed="false">Balcão<small>Sem 10%</small></button><div class="blist" id="blist"></div><h2>Mesas</h2><div class="lg" id="mleg"></div><div class="mlist" id="mlist"></div></aside>
     <div>
-      <div id="coz" hidden aria-live="polite"></div>
+      <div id="auto" hidden><span id="autot"></span><button type="button" class="mini" id="autob"></button></div><div id="coz" hidden aria-live="polite"></div>
       <div class="tools"><input class="search" id="busca" type="search" placeholder="Buscar item do cardápio" aria-label="Buscar item"></div>
       <div class="chips" id="chips"></div>
       <div id="menu"></div>
@@ -695,7 +696,26 @@ $('#v-garcons').addEventListener('click',async e=>{const b=e.target.closest('[da
   if(a!=='bloq')d.tipo=a==='fixo'?'fixo':'diarista';if(a==='hoje'){ate=new Date();if(ate.getHours()>=17)ate.setDate(ate.getDate()+1);ate.setHours(17,0,0,0)}b.disabled=true;
   try{await db.collection('usuarios').doc(id).set({...d,status:a==='bloq'?'bloqueado':'aprovado',ate});toast(g.nome+(a==='bloq'?' foi recusado.':a==='hoje'?' liberado até '+gAte(+ate)+'.':' aprovado como fixo.'))}catch(err){falha();b.disabled=false}});
 renderGar();
-function ouvirPedidos(){db.collection('pedidos').where('aberto','==',true).onSnapshot(s=>{pedidos=s.docs.map(x=>({...x.data(),id:x.id}));const ids=new Set(pedidos.map(vis)),nv=pedVistos?pedidos.filter(p=>!pedVistos.has(vis(p))&&!meusPed.has(vis(p))&&(!p.cozinha||p.troca)):[];if(!(s.metadata&&s.metadata.fromCache)||pedVistos)pedVistos=new Set([...(pedVistos||[]),...ids]);renderCoz();renderSlip();if(!$('#fdlg').hidden){if(!linhas().length)$('#fdlg').hidden=true;else renderF()}if(nv.length){apito();toast(nv[0].troca&&nv.every(p=>p.troca&&p.mesa===nv[0].mesa)?(nv[0].mud.deN||nomeM(nv[0].mud.de))+' mudou para a mesa '+pad(nv[0].mesa)+'.':nv.length===1?(nv[0].altTs?'Pedido ALTERADO: ':'Pedido novo: ')+nomeM(nv[0].mesa,nv[0].cliente)+'.':nv.length+' pedidos novos.')}},()=>{})}
+// Impressao automatica da cozinha: ligada por computador (o que tem a impressora).
+const podeAuto=()=>!GAR&&!window.caixaIOS&&!!(window.caixaFB&&window.caixaFB.reservar);
+const autoOn=()=>podeAuto()&&ls.get('rp_auto',0)===1;
+function renderAuto(){const o=autoOn();$('#auto').hidden=!podeAuto();$('#auto').classList.toggle('on',o);$('#autot').textContent=o?'Impressão automática da cozinha ligada neste computador':'Impressão automática da cozinha desligada neste computador';$('#autob').textContent=o?'Desligar':'Ligar'}
+$('#autob').onclick=()=>{const o=!autoOn();ls.set('rp_auto',o?1:0);renderAuto();toast(o?'Pronto. Os pedidos vão sair sozinhos na impressora deste computador.':'Impressão automática desligada. Use o botão Imprimir.');if(o)rodaAuto()};
+let autoVai=false;const autoFeito=new Set(),autoFalha={};
+async function rodaAuto(){if(!autoOn()||autoVai||!dl)return;autoVai=true;
+  try{for(;;){const ok=k=>!autoFeito.has(k)&&!(autoFalha[k]>Date.now()-20000);
+    const t=trocas().find(x=>x.ps[0].data===hoje()&&ok('t'+x.ps.map(vis).join()));
+    const p=t?null:pedidos.filter(x=>!x.cozinha&&x.data===hoje()&&ok('p'+vis(x))).sort((a,b)=>(a.ts||0)-(b.ts||0))[0];
+    if(!t&&!p)break;const k=t?'t'+t.ps.map(vis).join():'p'+vis(p);let res=[];
+    try{const lib=await loadPdf();
+      if(t){for(const x of t.ps){const r=await window.caixaFB.reservar(x.id,'troca');if(r)res.push(r)}
+        if(res.length)await dl.save({filename:'Cupom cozinha troca '+(ehB(t.mud.de)?'balcao':'mesa '+pad(t.mud.de))+' para '+pad(t.mesa)+' '+String(t.mud.h).replace(':','h')+'.pdf',data:rcPDF(lib,trocaHTML({...t,ps:res}),hoje())})}
+      else{const r=await window.caixaFB.reservar(p.id,'cozinha',hora());if(r){res=[r];if(r.antes||(r.itens||[]).length)await dl.save({filename:'Cupom cozinha '+arqM(r.mesa)+' '+String(r.antes&&r.alt?r.alt.h:r.hora).replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(r),r.data)})}}
+      autoFeito.add(k);if(res.length)toast('Via da cozinha enviada para a impressora: '+nomeM(res[0].mesa,res[0].cliente)+'.');await new Promise(r=>setTimeout(r,1200))}
+    catch(e){autoFalha[k]=Date.now();for(const r of res)salvarPed(r).catch(()=>{})}}}
+  finally{autoVai=false}}
+setInterval(rodaAuto,15000);renderAuto();
+function ouvirPedidos(){db.collection('pedidos').where('aberto','==',true).onSnapshot(s=>{pedidos=s.docs.map(x=>({...x.data(),id:x.id}));const ids=new Set(pedidos.map(vis)),nv=pedVistos?pedidos.filter(p=>!pedVistos.has(vis(p))&&!meusPed.has(vis(p))&&(!p.cozinha||p.troca)):[];if(!(s.metadata&&s.metadata.fromCache)||pedVistos)pedVistos=new Set([...(pedVistos||[]),...ids]);renderCoz();rodaAuto();renderSlip();if(!$('#fdlg').hidden){if(!linhas().length)$('#fdlg').hidden=true;else renderF()}if(nv.length){apito();toast(nv[0].troca&&nv.every(p=>p.troca&&p.mesa===nv[0].mesa)?(nv[0].mud.deN||nomeM(nv[0].mud.de))+' mudou para a mesa '+pad(nv[0].mesa)+'.':nv.length===1?(nv[0].altTs?'Pedido ALTERADO: ':'Pedido novo: ')+nomeM(nv[0].mesa,nv[0].cliente)+'.':nv.length+' pedidos novos.')}},()=>{})}
 const gis=l=>`${l.map(i=>`<div class="gi">${esc(i.un==='kg'?kgF(i.q):i.un==='livre'?'1x':Number(i.q)+'x')} ${esc(i.nome)}</div>${i.obs?`<div class="go">&gt;&gt; ${esc(i.obs)}</div>`:''}`).join('')}`;
 const altCoz=p=>{const d=difPed(p);return `<div class="g2">ALTERAÇÃO</div>${d.x.length?'<hr><div class="g2">CANCELAR</div>'+gis(d.x):''}${d.f.length?'<hr><div class="g2">FAZER</div>'+gis(d.f):''}${d.ok.length?'<hr><div class="go">CONTINUA IGUAL:</div>'+d.ok.map(i=>`<div>${esc(linIt(i))}</div>`).join(''):''}`};
 const cozHTML=p=>`<h1>COZINHA</h1><div class="g">${p.balcao||ehB(p.mesa)?"BALCÃO":"MESA "+esc(pad(p.mesa))}</div>${(p.balcao||ehB(p.mesa))&&p.cliente?`<div class="g2">${esc(p.cliente.toUpperCase())}</div>`:""}${p.balcao?`<div class="c">Comanda ${esc(p.comanda)}</div>`:""}<div class="c">${esc(diaBR(p.data))} ${esc(p.antes&&p.alt?p.alt.h:p.hora)}${p.quem?' - '+esc(p.antes&&p.alt&&p.alt.q||p.quem):''}</div>${p.cozinha?'<div class="c">REIMPRESSÃO</div>':''}<hr>${p.antes?altCoz(p):gis(p.itens||[])}${p.obs?`<hr><div class="go">OBS.: ${esc(p.obs)}</div>`:''}<hr>`;
@@ -1215,6 +1235,7 @@ conectar();
 (()=>{
 const $=s=>document.querySelector(s),COLS=['cardapio','vendas','dias','aberturas','fechamentos','retiradas','pedidos'];
 const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.caixaIOS=iOS;
 async function salvar({filename,data}){
   const tipo=/\.pdf$/i.test(filename)?'application/pdf':/\.csv$/i.test(filename)?'text/csv;charset=utf-8':'application/json';
   const blob=new Blob([data],{type:tipo});
@@ -1261,7 +1282,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='1de5b8fadf';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='d5914629cd';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
@@ -1304,7 +1325,7 @@ setTimeout(()=>{if(!window.caixaFB){$('#ph').textContent='Não foi possível abr
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
-<script type="module" src="fb.js?v=32babf3a"></script>
+<script type="module" src="fb.js?v=0f4a83f7"></script>
 
 </body>
 </html>
