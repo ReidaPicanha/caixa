@@ -335,6 +335,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
 #off{position:fixed;left:0;right:0;top:0;z-index:60;background:#7a4b00;color:#fff;text-align:center;padding:6px 12px;font-size:14px;font-weight:600}
 #conta{max-width:1400px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--mut);font-size:14px}
 #conta span{margin-right:auto}
+#vivo{display:block;font:600 13px Inter,sans-serif;color:#46d483;margin-top:2px}#vivo.ruim{color:#ffd43b}
 [hidden]{display:none!important}
 @media print{#porta,#off,#conta{display:none!important}}
 </style>
@@ -672,7 +673,7 @@ async function imprimirTroca(k,b){const t=trocas().find(x=>x.k===k);if(!t||!dl)r
   try{const lib=await loadPdf();await dl.save({filename:'Cupom cozinha troca '+(ehB(t.mud.de)?'balcao':'mesa '+pad(t.mud.de))+' para '+pad(t.mesa)+' '+String(t.mud.h).replace(':','h')+'.pdf',data:rcPDF(lib,trocaHTML(t),hoje())});for(const p of t.ps)await salvarPed({...p,troca:false});toast('Aviso de troca de mesa enviado para a impressora.')}
   catch(e){b.disabled=false;if(!(e&&e.code==='declined'))toast('Não foi possível imprimir o aviso. Tente de novo.')}}
 function pedHTML(p){return `<li class="pbl"><header><span>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}${p.mud&&String(p.mud.de)!==String(p.mesa)?'<br>Veio de: '+esc(p.mud.deN||nomeM(p.mud.de))+' às '+esc(p.mud.h):''}${p.alt?'<br>Alterado às '+esc(p.alt.h)+(p.alt.q?' por '+esc(p.alt.q):''):''}<br>${p.cozinha==='-'?'Lançado no caixa':p.cozinha?'Via da cozinha impressa às '+esc(p.cozinha):'Falta imprimir para a cozinha'}</span>${p.cozinha==='-'?'':`<button class="mini" data-ck="${esc(p.id)}">${p.cozinha?'Reimprimir':'Imprimir cozinha'}</button>`}</header>${(p.itens||[]).map((i,n)=>`<div class="pi"><span>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?`<span class="obs">${esc(i.obs)}</span>`:''}</span><b>${R(pedTot(i))}</b><button class="mini" data-pt="${esc(p.id)}" data-pn="${n}" aria-label="Tirar ${esc(i.nome)}">Tirar</button></div>`).join('')}${p.obs?`<span class="obs">Obs.: ${esc(p.obs)}</span>`:''}</li>`}
-function renderCoz(){const tr=trocas(),l=pedidos.filter(p=>!p.cozinha).sort((a,b)=>(a.ts||0)-(b.ts||0)),nt=l.length+tr.length;$('#coz').hidden=!nt;$('#coz').innerHTML=nt?`<h2>${nt===1?(tr.length?'1 aviso':'1 pedido'):nt+(tr.length?' avisos':' pedidos')} para a cozinha</h2>`+tr.map(t=>`<div class="cz"><div><b>${esc(t.mud.deN||nomeM(t.mud.de))} → Mesa ${esc(pad(t.mesa))}</b> <small>${esc(t.mud.h)}${t.mud.q?' · '+esc(t.mud.q):''}</small><p class="obs">TROCA DE MESA</p><p>${esc(t.ps.flatMap(p=>p.antes||p.itens||[]).map(linIt).join(', '))}</p></div><button class="b pri" data-tk="${esc(t.k)}">Imprimir</button></div>`).join('')+l.map(p=>`<div class="cz"><div><b>${esc(nomeM(p.mesa,p.cliente))}</b> <small>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}</small>${p.antes||!(p.itens||[]).length?(d=>`<p class="obs">${p.antes?'ALTERAÇÃO':'CANCELADO antes de ir para a cozinha'}</p>`+d.x.map(i=>`<p class="mud x">Cancelar: ${esc(linIt(i))}</p>`).join('')+d.f.map(i=>`<p class="mud f">Fazer: ${esc(linIt(i))}</p>`).join('')+(p.antes&&d.ok.length?`<p><small>Continua igual: ${esc(d.ok.map(linIt).join(', '))}</small></p>`:''))(p.antes?difPed(p):{x:[],f:[],ok:[]}):(p.itens||[]).map(i=>`<p>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?` <span class="obs">– ${esc(i.obs)}</span>`:''}</p>`).join('')}${p.obs?`<p class="obs">Obs.: ${esc(p.obs)}</p>`:''}</div><button class="b pri" data-ck="${esc(p.id)}">${p.antes||(p.itens||[]).length?"Imprimir":"Ok"}</button></div>`).join(''):''}
+function renderCoz(){const tr=trocas(),l=pedidos.filter(p=>!p.cozinha).sort((a,b)=>(a.ts||0)-(b.ts||0)),nt=l.length+tr.length;$('#coz').hidden=!nt;if(!GAR)document.title=(nt?'('+nt+') ':'')+'Caixa Rei da Picanha';$('#coz').innerHTML=nt?`<h2>${nt===1?(tr.length?'1 aviso':'1 pedido'):nt+(tr.length?' avisos':' pedidos')} para a cozinha</h2>`+tr.map(t=>`<div class="cz"><div><b>${esc(t.mud.deN||nomeM(t.mud.de))} → Mesa ${esc(pad(t.mesa))}</b> <small>${esc(t.mud.h)}${t.mud.q?' · '+esc(t.mud.q):''}</small><p class="obs">TROCA DE MESA</p><p>${esc(t.ps.flatMap(p=>p.antes||p.itens||[]).map(linIt).join(', '))}</p></div><button class="b pri" data-tk="${esc(t.k)}">Imprimir</button></div>`).join('')+l.map(p=>`<div class="cz"><div><b>${esc(nomeM(p.mesa,p.cliente))}</b> <small>${esc(p.hora)}${p.quem?' · '+esc(p.quem):''}</small>${p.antes||!(p.itens||[]).length?(d=>`<p class="obs">${p.antes?'ALTERAÇÃO':'CANCELADO antes de ir para a cozinha'}</p>`+d.x.map(i=>`<p class="mud x">Cancelar: ${esc(linIt(i))}</p>`).join('')+d.f.map(i=>`<p class="mud f">Fazer: ${esc(linIt(i))}</p>`).join('')+(p.antes&&d.ok.length?`<p><small>Continua igual: ${esc(d.ok.map(linIt).join(', '))}</small></p>`:''))(p.antes?difPed(p):{x:[],f:[],ok:[]}):(p.itens||[]).map(i=>`<p>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?` <span class="obs">– ${esc(i.obs)}</span>`:''}</p>`).join('')}${p.obs?`<p class="obs">Obs.: ${esc(p.obs)}</p>`:''}</div><button class="b pri" data-ck="${esc(p.id)}">${p.antes||(p.itens||[]).length?"Imprimir":"Ok"}</button></div>`).join(''):''}
 let som=null;document.addEventListener('pointerdown',()=>{try{som=som||new (window.AudioContext||window.webkitAudioContext)();if(som.state==='suspended')som.resume()}catch(e){}});
 function apito(){try{if(!som)return;for(const t of [0,.25]){const o=som.createOscillator(),g=som.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(som.destination);o.start(som.currentTime+t);o.stop(som.currentTime+t+.15)}}catch(e){}}
 let garcons=[],gVistos=null;
@@ -1257,8 +1258,26 @@ async function perfil(u,d,cache){
   let modo='';try{modo=localStorage.getItem('rp_modo')||''}catch(e){}
   window.caixaPapel=adm&&modo!=='garcom'?'admin':'garcom';try{adm?localStorage.setItem('rp_adm',u.uid):localStorage.removeItem('rp_adm')}catch(e){}window.caixaUid=u.uid;window.caixaQuem=d.nome||u.email.split('@')[0];
   document.body.classList.toggle('gmodo',window.caixaPapel==='garcom');
-  $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();
+  $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
+// Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
+const VERSAO='1de5b8fadf';let mexeu=Date.now(),sumiu=0,trava=null;
+for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
+function manter(){
+  const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
+  const mostra=ok=>{v.className=ok?'':'ruim';v.textContent=ok?'● Recebendo pedidos ao vivo':'● Reconectando…'};
+  if(adm)mostra(true);else v.hidden=true;
+  let t=null;if(window.caixaFB.vivo)window.caixaFB.vivo(ok=>{clearTimeout(t);if(ok){mostra(true);v.hidden=!adm}else t=setTimeout(()=>{mostra(false);v.hidden=false},2500)});
+  const acorda=async()=>{if(!adm||!navigator.wakeLock||document.visibilityState!=='visible')return;try{trava=await navigator.wakeLock.request('screen')}catch(e){}};acorda();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){sumiu=Date.now();return}acorda();if(sumiu&&Date.now()-sumiu>20000&&window.caixaFB.religar)window.caixaFB.religar().catch(()=>{});nova()});
+  addEventListener('online',()=>{if(window.caixaFB.religar)window.caixaFB.religar().catch(()=>{})});
+  setInterval(nova,120000);
+}
+// Atendimento das 11h as 15h30: das 10h30 as 16h a tela nunca recarrega sozinha.
+const atendendo=()=>{const d=new Date(),m=d.getHours()*60+d.getMinutes();return m>=630&&m<960};
+async function nova(){if(atendendo())return;try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const n=(await r.text()).trim();if(!n||n===VERSAO)return;
+  const aberta=[...document.querySelectorAll('.dlg')].some(d=>!d.hidden),a=document.activeElement,dig=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value;let ja='';try{ja=sessionStorage.getItem('rp_nv')}catch(e){}
+  if(aberta||dig||ja===n||Date.now()-mexeu<45000)return;try{sessionStorage.setItem('rp_nv',n)}catch(e){}location.reload()}catch(e){}}
 setInterval(()=>{if(ligado&&ate&&ate<Date.now())location.reload()},60000);
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();if($('#pcampos').hidden)return;msg('');$('#pb').disabled=true;
   const n=$('#pn').value.trim().replace(/\s+/g,' ');
@@ -1285,7 +1304,7 @@ setTimeout(()=>{if(!window.caixaFB){$('#ph').textContent='Não foi possível abr
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
-<script type="module" src="fb.js?v=48d0b29c"></script>
+<script type="module" src="fb.js?v=32babf3a"></script>
 
 </body>
 </html>
