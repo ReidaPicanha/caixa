@@ -618,7 +618,7 @@ function renderSlip(){
   $('#agora').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})+' · '+hora();
 }
 const estM=m=>{const p=pedMesa(m);return impMesa(m)?'esp':p.length?(p.some(x=>!x.cozinha||x.troca)?'ped':'coz'):abertas[String(m)]?'ras':''};
-const ETP={ped:'Pedido chegou',coz:'Na cozinha',esp:'Falta pagar'},ETT={ped:'pedido chegou, falta imprimir para a cozinha',coz:'pedido já foi para a cozinha',esp:'conta impressa, falta pagar',ras:'itens ainda não enviados','':'livre'};
+const ETP={ped:'Pedido chegou',coz:'Em preparo',esp:'Falta pagar'},ETT={ped:'pedido chegou, falta imprimir para a cozinha',coz:'em preparo na cozinha',esp:'conta impressa, falta pagar',ras:'itens ainda não enviados','':'livre'};
 const pedTot=i=>i.un==='livre'?Number(i.preco):vl(Number(i.preco),Number(i.q));
 const pedQ=i=>i.un==='kg'?kgF(i.q):i.un==='livre'?'':Number(i.q)+'× ';
 const ehBebida=i=>/^bebida/i.test(i.cat||'');
@@ -1282,7 +1282,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='d5914629cd';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='0664223e36';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
