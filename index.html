@@ -681,9 +681,9 @@ function ligaSom(){try{som=som||new (window.AudioContext||window.webkitAudioCont
 for(const t of ['pointerdown','keydown','touchend'])document.addEventListener(t,()=>{if(!som||som.state!=='running')ligaSom()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(som&&document.visibilityState==='visible'&&som.state!=='running')som.resume().catch(()=>{})});
 function renderSom(){const b=$('#somb');if(!b)return;const ok=!!som&&som.state==='running';b.textContent=ok?'Testar som':'Ligar som';$('#somx').classList.toggle('mudo',!ok);$('#somt').textContent=ok?'Som de pedido novo ligado':'O som está DESLIGADO. Toque aqui para ligar.';if(ok&&somDeve){somDeve=false;setTimeout(apito,150)}}
-// Campainha: tres notas subindo, duas vezes.
+// Campainha discreta: duas notas suaves, uma vez.
 function apito(){try{if(!som||som.state!=='running'){somDeve=true;if(som)som.resume().then(renderSom).catch(()=>{});renderSom();return}const c=som.createDynamicsCompressor();c.connect(som.destination);const t0=som.currentTime+.03;
-  for(const v of [0,.95])[784,988,1319].forEach((f,k)=>{const t=t0+v+k*.16;for(const [m,a] of [[1,.6],[2,.22]]){const o=som.createOscillator(),g=som.createGain();o.type='triangle';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.connect(g);g.connect(c);o.start(t);o.stop(t+.6)}})}catch(e){}}
+  [880,1175].forEach((f,k)=>{const t=t0+k*.18;for(const [m,a] of [[1,.22],[2,.04]]){const o=som.createOscillator(),g=som.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.8);o.connect(g);g.connect(c);o.start(t);o.stop(t+.85)}})}catch(e){}}
 let garcons=[],gVistos=null;
 const gMs=g=>g.ate?(g.ate.toMillis?g.ate.toMillis():+new Date(g.ate)):0;
 const gAte=ms=>{const x=new Date(ms),d=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return (d===hoje()?'hoje':diaBR(d).slice(0,5))+' às '+x.getHours()+'h'};
@@ -1289,7 +1289,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='fb42c1df70';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='c886a14539';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
