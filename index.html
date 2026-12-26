@@ -686,7 +686,7 @@ const somQuer=()=>ls.get('rp_som',1)!==0;
 function renderSom(){const b=$('#somb');if(!b)return;const q=somQuer(),ok=q&&!!som&&som.state==='running',t=!q?'Som de pedido novo desligado':ok?'Som de pedido novo ligado':'O navegador bloqueou o som. Toque para liberar.';b.classList.toggle('on',ok);b.classList.toggle('bloq',q&&!ok);b.title=t;b.setAttribute('aria-label',t);if(ok&&somDeve){somDeve=false;setTimeout(apito,150)}}
 // Som pronto e gravado na memoria: sai sempre igual, inteiro, no teste e no pedido. Comeca com 0,15 s de silencio para a caixa de som acordar.
 let sinoB=null;
-function sino(){if(sinoB)return sinoB;const r=som.sampleRate,n=Math.ceil(r*1.35),b=som.createBuffer(1,n,r),d=b.getChannelData(0);[880,1175].forEach((f,k)=>{const ini=.15+k*.18;for(let x=Math.floor(ini*r);x<n;x++){const t=x/r-ini;if(t>.85)break;const e=t<.015?t/.015:Math.pow(.0005,(t-.015)/.785);d[x]+=e*(.22*Math.sin(2*Math.PI*f*t)+.04*Math.sin(4*Math.PI*f*t))}});return sinoB=b}
+function sino(){if(sinoB)return sinoB;const r=som.sampleRate,n=Math.ceil(r*.9),b=som.createBuffer(1,n,r),d=b.getChannelData(0);[988].forEach(f=>{const ini=.15;for(let x=Math.floor(ini*r);x<n;x++){const t=x/r-ini;if(t>.6)break;const e=t<.015?t/.015:Math.pow(.0005,(t-.015)/.585);d[x]+=e*(.18*Math.sin(2*Math.PI*f*t)+.04*Math.sin(4*Math.PI*f*t))}});return sinoB=b}
 function apito(teste){try{if(teste!==true&&!somQuer()){somDeve=false;return}if(!som||som.state!=='running'){somDeve=true;if(som)som.resume().then(renderSom).catch(()=>{});renderSom();return}if(Date.now()-somUlt<900)return;somUlt=Date.now();const f=som.createBufferSource();f.buffer=sino();f.connect(som.destination);f.start()}catch(e){}}
 let garcons=[],gVistos=null;
 const gMs=g=>g.ate?(g.ate.toMillis?g.ate.toMillis():+new Date(g.ate)):0;
@@ -1304,7 +1304,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='9d46cf045a';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='d262fbc6e3';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
