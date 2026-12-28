@@ -917,8 +917,11 @@ function rcPDF(lib,html,dataDia){
     else ops.push({k:'p',t:tx(c),s:c.classList.contains('t')?10:9,b:1});
   }};
   walk(box);box.remove();
-  const lay=(doc,draw)=>{let y=M+1;
-    for(const o of ops){
+  // via da cozinha: letra maior e espaco em branco no topo (o garcom leva a mesma via para a mesa)
+  const coz=ops[0]&&ops[0].t==='COZINHA',TOPO=coz?25:0;
+  if(coz)for(const o of ops)if(o.s)o.s={9:12,12:15,14:19,16:20,22:34}[o.s]||o.s;
+  const lay=(doc,draw)=>{let y=M+1+TOPO;
+    for(const o of ops){if(coz&&o.k==='p')y+=1.4;
       if(o.k==='hr'){y+=1.6;if(draw){doc.setLineDashPattern([0.8,0.6],0);doc.setLineWidth(0.25);doc.line(M,y,W-M,y);doc.setLineDashPattern([],0)}y+=1.8;continue}
       doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s);const lh=o.s*LH;
       if(o.k==='l'){const rw=o.r?doc.getTextWidth(o.r)+2:0;const ls=doc.splitTextToSize(o.a||' ',TW-rw);ls.forEach((t,i)=>{y+=lh;if(draw){doc.text(t,M,y);if(i===ls.length-1&&o.r)doc.text(o.r,W-M,y,{align:'right'})}});if(o.s>9)y+=0.6;continue}
@@ -1313,7 +1316,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='4f735c7393';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='474b1cb983';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
