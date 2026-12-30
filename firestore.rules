@@ -9,12 +9,21 @@ service cloud.firestore {
     function eu() {
       return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
     }
-    // Garcom aprovado (fixo, ou ate a data em "ate").
+    // Minuto do dia no horario de Vitoria da Conquista (UTC-3, sem horario de verao).
+    function minuto() {
+      return (request.time.hours() * 60 + request.time.minutes() + 1260) % 1440;
+    }
+    // Garcom com horario ("ini" e "fim", em minutos do dia) so tem acesso dentro dele. Sem horario, vale o dia todo.
+    function noHorario() {
+      return eu().get('ini', null) == null || (minuto() >= eu().ini && minuto() < eu().fim);
+    }
+    // Garcom aprovado (fixo, ou ate a data em "ate"), dentro do horario dele.
     function garcom() {
       return request.auth != null
         && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
         && eu().papel == 'garcom' && eu().status == 'aprovado'
-        && (eu().get('ate', null) == null || request.time < eu().ate);
+        && (eu().get('ate', null) == null || request.time < eu().ate)
+        && noHorario();
     }
     // Pedido de acesso: sempre como garcom e sempre pendente.
     function pedidoDeAcesso(uid) {
@@ -29,7 +38,8 @@ service cloud.firestore {
       allow read: if admin() || (request.auth != null && request.auth.uid == uid);
       allow create: if pedidoDeAcesso(uid);
       allow update: if (admin() && resource.data.papel == 'garcom' && request.resource.data.papel == 'garcom')
-        || (pedidoDeAcesso(uid) && resource.data.papel == 'garcom' && resource.data.status != 'bloqueado');
+        || (pedidoDeAcesso(uid) && resource.data.papel == 'garcom' && resource.data.status != 'bloqueado'
+          && resource.data.get('ini', null) == null);
       allow delete: if admin() && resource.data.papel == 'garcom';
     }
     match /cardapio/{id} {

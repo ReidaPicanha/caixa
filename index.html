@@ -726,13 +726,14 @@ function apito(teste){try{if(teste!==true&&!somQuer()){somDeve=false;return}if(!
 let garcons=[],gVistos=null;
 const gMs=g=>g.ate?(g.ate.toMillis?g.ate.toMillis():+new Date(g.ate)):0;
 const gAte=ms=>{const x=new Date(ms),d=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return (d===hoje()?'hoje':diaBR(d).slice(0,5))+' às '+x.getHours()+'h'};
+const hTx=m=>Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
 const gEst=g=>g.status==='aprovado'&&gMs(g)&&gMs(g)<Date.now()?'vencido':g.status;
 function renderGar(){const L=garcons.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')),pen=L.filter(g=>g.status==='pendente'),ap=L.filter(g=>g.status==='aprovado'),bl=L.filter(g=>g.status==='bloqueado');
   $('#gnum').hidden=!pen.length;$('#gnum').textContent=pen.length;
   const bt=(g,a,t,p)=>`<button class="b${p?' pri':''}" data-ga="${a}" data-gi="${esc(g.id)}">${t}</button>`,card=(g,txt,bs,c)=>`<div class="gz ${c||''}"><div><b>${esc(g.nome)}</b><span>${esc(g.email)}${txt?' · '+txt:''}</span></div><div>${bs}</div></div>`;
   const TP=g=>g.tipo==='fixo'?'Fixo':'Diarista',ap2=g=>g.tipo==='fixo'?bt(g,'fixo','Aprovar',1)+bt(g,'hoje','Aprovar como diarista'):bt(g,'hoje','Aprovar hoje',1)+bt(g,'fixo','Aprovar como fixo');
   $('#gpen').innerHTML=pen.map(g=>card(g,'<strong style="color:var(--gold)">'+TP(g)+'</strong>',ap2(g)+bt(g,'bloq','Recusar'),'pen')).join('')||'<p class="note">Nenhum pedido de acesso agora.</p>';
-  const lista=(l,v)=>l.map(g=>card(g,g.tipo==='fixo'?'acesso sempre liberado':gEst(g)==='vencido'?'acesso encerrado, precisa pedir de novo':'liberado até '+gAte(gMs(g)),(gEst(g)==='vencido'?bt(g,'hoje','Aprovar hoje',1):'')+(g.tipo==='fixo'?bt(g,'hoje','Mudar para diarista'):bt(g,'fixo','Mudar para fixo'))+bt(g,'exc','Excluir'))).join('')||'<p class="note">'+v+'</p>';
+  const lista=(l,v)=>l.map(g=>card(g,g.ini!=null?'acesso das '+hTx(g.ini)+' às '+hTx(g.fim):g.tipo==='fixo'?'acesso sempre liberado':gEst(g)==='vencido'?'acesso encerrado, precisa pedir de novo':'liberado até '+gAte(gMs(g)),(gEst(g)==='vencido'?bt(g,'hoje','Aprovar hoje',1):'')+(g.tipo==='fixo'?bt(g,'hoje','Mudar para diarista'):bt(g,'fixo','Mudar para fixo'))+bt(g,'exc','Excluir'))).join('')||'<p class="note">'+v+'</p>';
   $('#glib').innerHTML=lista(ap.filter(g=>g.tipo==='fixo'),'Nenhum garçom fixo.');$('#gdia').innerHTML=lista(ap.filter(g=>g.tipo!=='fixo'),'Nenhum diarista.');
   $('#gblw').hidden=!bl.length;$('#gblo').innerHTML=bl.map(g=>card(g,TP(g),ap2(g)+bt(g,'exc','Excluir'))).join('')}
 const pgx={};
@@ -1373,22 +1374,26 @@ const erros={'auth/email-already-in-use':'Este e-mail já tem cadastro. Toque em
 let ligado=false,trocando=false,larga=null,nome='';
 const espera=(t,m)=>{$('#pdnv').hidden=true;$('#pcampos').hidden=true;$('#ph').textContent=t;msg(m);$('#psair').hidden=false;$('#porta').hidden=false};
 function mudou(u){
-  if(trocando)return;if(larga){larga();larga=null}U=u;
+  if(trocando)return;if(larga){larga();larga=null}U=u;espHor=false;
   if(!u){if(ligado){location.reload();return}telaLogin();return}
   if(ligado)return;
   $('#pcampos').hidden=true;$('#ph').textContent=abrindo(u);msg('');
   larga=window.caixaFB.perfil(u.uid,(d,cache)=>perfil(u,d,cache),e=>{if(ligado)location.reload();else espera('Não foi possível abrir','Confira a internet e recarregue a página.')});
 }
-let ate=0;
+let ate=0,hor=null,espHor=false;
+// Horario de acesso de cada garcom (minutos do dia, hora da Bahia). A mesma trava existe nas regras do banco.
+const minBA=()=>{const d=new Date();return(d.getUTCHours()*60+d.getUTCMinutes()+1260)%1440},hTxt=m=>Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):''),fora=()=>!!hor&&!(minBA()>=hor[0]&&minBA()<hor[1]);
 async function perfil(u,d,cache){
   if(!d){if(ligado){location.reload();return}
     if(cache){espera('Sem internet','Confira a conexão. A tela abre sozinha quando a internet voltar.');return}
     if(nome){const n=nome;nome='';try{await window.caixaFB.pedir(u.uid,u.email,n,tipo)}catch(e){espera('Não foi possível enviar','Recarregue a página e tente de novo.')}return}
     semDoc=true;cadastro=true;$('#pcampos').hidden=false;form();$('#psair').hidden=false;msg('Preencha para pedir acesso como garçom.');return}
   const adm=d.papel==='admin';ate=d.ate?(d.ate.toMillis?d.ate.toMillis():+d.ate):0;
-  const ok=adm||(d.status==='aprovado'&&(!ate||ate>Date.now()));
+  espHor=false;hor=!adm&&d.ini!=null&&d.fim!=null?[Number(d.ini),Number(d.fim)]:null;
+  const ok=adm||(d.status==='aprovado'&&(!ate||ate>Date.now())&&!fora());
   if(!ok){if(ligado){location.reload();return}
     if(d.status==='bloqueado'){espera('Acesso não liberado','Fale com o responsável pelo caixa.');return}
+    if(d.status==='aprovado'&&fora()){espHor=true;espera('Fora do horário de acesso',(d.nome||'Olá')+', seu acesso funciona das '+hTxt(hor[0])+' às '+hTxt(hor[1])+'. No horário, esta tela abre sozinha.');return}
     if(d.status==='aprovado'){espera('Seu acesso de hoje terminou','O acesso de diarista vale até as 17h. No próximo dia de trabalho, peça acesso de novo.');$('#pdnv').hidden=false;$('#pdnv').onclick=async()=>{$('#pdnv').disabled=true;try{await window.caixaFB.pedir(u.uid,u.email,d.nome,d.tipo)}catch(e){msg('Não foi possível enviar. Confira a internet.')}$('#pdnv').disabled=false};return}
     espera('Aguardando aprovação',d.nome+', seu pedido foi enviado. Assim que o caixa aprovar, esta tela abre sozinha.');return}
   if(ligado)return;ligado=true;
@@ -1398,7 +1403,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='254831a4e2';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='bd91b2bf26';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
@@ -1418,7 +1423,7 @@ async function nova(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:
   if(aberta||dig||ja===n||Date.now()-mexeu<45000||(window.caixaOcupado&&window.caixaOcupado()))return;try{sessionStorage.setItem('rp_nv',n)}catch(e){}location.reload()}catch(e){}}
 // Botao de atualizar: espera a via da cozinha que estiver saindo e recarrega. A comanda em aberto fica guardada.
 $('#attb').onclick=async e=>{const b=e.currentTarget;if(b.classList.contains('gira'))return;if(!navigator.onLine){rede();return}b.classList.add('gira');for(let i=0;i<40&&window.caixaOcupado&&window.caixaOcupado();i++)await new Promise(r=>setTimeout(r,250));location.reload()};
-setInterval(()=>{if(ligado&&ate&&ate<Date.now())location.reload()},60000);
+setInterval(()=>{if(ligado&&ate&&ate<Date.now())location.reload();else if((ligado&&fora())||(espHor&&!fora()))location.reload()},15000);
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();if($('#pcampos').hidden)return;msg('');$('#pb').disabled=true;
   const n=$('#pn').value.trim().replace(/\s+/g,' ');
   if(cadastro&&n.length<2){msg('Digite seu nome.');$('#pb').disabled=false;$('#pn').focus();return}
