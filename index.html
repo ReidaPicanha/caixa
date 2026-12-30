@@ -627,8 +627,16 @@ function renderSlip(){
   $('#bt').textContent=R(total);
   $('#agora').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})+' · '+hora();
 }
-// Pedido ADICIONAL (a mesa ja tem outro) ou alteracao so com bebida pronta: o garcom mesmo pega. Conta na mesa, mas nao imprime. Suco e feito na cozinha: imprime.
-const ehBeb=i=>/^bebida/i.test(i.cat||'')&&!/suco/i.test(i.nome||''),soBeb=p=>{if(!p.antes&&!pedidos.some(x=>x.id!==p.id&&String(x.mesa)===String(p.mesa)&&(x.ts||0)<(p.ts||0)))return false;const l=p.antes?(d=>[...d.x,...d.f])(difPed(p)):p.itens||[];return l.length>0&&l.every(ehBeb)},faltaCoz=p=>!p.cozinha&&!soBeb(p);
+// O que sai na cozinha: o suco vai sempre numa comanda separada (via 'suco'); o resto na comanda da mesa (via '').
+// Pedido ADICIONAL (a mesa ja tem outro) ou alteracao so com bebida pronta: o garcom mesmo pega, nao imprime. "tudo" = botao de imprimir.
+const ehSuco=i=>/^bebida/i.test(i.cat||'')&&/suco/i.test(i.nome||''),ehBeb=i=>/^bebida/i.test(i.cat||'');
+function viasCoz(p,tudo){const it=p.itens||[],an=p.antes||[],vs=[],adic=()=>pedidos.some(x=>x.id!==p.id&&!!p.mesa&&String(x.mesa)===String(p.mesa)&&(x.ts||0)<(p.ts||0));
+  for(const [via,f] of [['',i=>!ehSuco(i)],['suco',ehSuco]]){const q={...p,itens:it.filter(f)};if(p.antes)q.antes=an.filter(f);
+    const m=p.antes?(d=>[...d.x,...d.f])(difPed(q)):q.itens;if(!m.length)continue;
+    if(!via&&!tudo&&it.length&&(p.antes||adic())&&m.every(ehBeb))continue;vs.push({via,p:q})}
+  return vs}
+const soBeb=p=>(p.itens||[]).length>0&&!viasCoz(p).length,faltaCoz=p=>!p.cozinha&&!soBeb(p);
+async function salvaVias(lib,p,base,tudo){let n=0;for(const v of viasCoz(p,tudo)){if(n++)await new Promise(r=>setTimeout(r,900));await dl.save({filename:'Cupom cozinha '+(v.via?v.via+' ':'')+base+'.pdf',data:rcPDF(lib,cozHTML(v.p,v.via),p.data)})}return n}
 const estM=m=>{const p=pedMesa(m);return impMesa(m)?'esp':p.length?(p.some(x=>faltaCoz(x)||x.troca)?'ped':'coz'):abertas[String(m)]?'ras':''};
 const ETP={ped:'Pedido Chegou',coz:'Em Preparo',esp:'Falta Pagar'},ETT={ped:'pedido chegou, falta imprimir para a cozinha',coz:'em preparo na cozinha',esp:'conta impressa, falta pagar',ras:'itens ainda não enviados','':'livre'};
 const pedTot=i=>i.un==='livre'?Number(i.preco):vl(Number(i.preco),Number(i.q));
@@ -731,7 +739,7 @@ async function rodaAuto(){if(!autoOn()||autoVai||!dl)return;autoVai=true;
     try{const lib=await loadPdf();
       if(t){for(const x of t.ps){const r=await window.caixaFB.reservar(x.id,'troca');if(r)res.push(r)}
         if(res.length)await dl.save({filename:'Cupom cozinha troca '+(ehB(t.mud.de)?'balcao':'mesa '+pad(t.mud.de))+' para '+pad(t.mesa)+' '+String(t.mud.h).replace(':','h')+'.pdf',data:rcPDF(lib,trocaHTML({...t,ps:res}),hoje())})}
-      else{const r=await window.caixaFB.reservar(p.id,'cozinha',hora());if(r){res=[r];if(r.antes||(r.itens||[]).length)await dl.save({filename:'Cupom cozinha '+arqM(r.mesa)+' '+String(r.antes&&r.alt?r.alt.h:r.hora).replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(r),r.data)})}}
+      else{const r=await window.caixaFB.reservar(p.id,'cozinha',hora());if(r){res=[r];await salvaVias(lib,r,arqM(r.mesa)+' '+String(r.antes&&r.alt?r.alt.h:r.hora).replace(':','h'))}}
       autoFeito.add(k);if(res.length)toast('Via da cozinha enviada para a impressora: '+nomeM(res[0].mesa,res[0].cliente)+'.');await new Promise(r=>setTimeout(r,1200))}
     catch(e){autoFalha[k]=Date.now();for(const r of res)salvarPed(r).catch(()=>{})}}}
   finally{autoVai=false}}
@@ -750,9 +758,9 @@ $('#icm').addEventListener('click',async e=>{const b=e.target.closest('[data-ic]
 function ouvirPedidos(){db.collection('pedidos').where('aberto','==',true).onSnapshot(s=>{pedidos=s.docs.map(x=>({...x.data(),id:x.id}));const ids=new Set(pedidos.map(vis)),nv=pedVistos?pedidos.filter(p=>!pedVistos.has(vis(p))&&!meusPed.has(vis(p))&&(!p.cozinha||p.troca)):[];if(!(s.metadata&&s.metadata.fromCache)||pedVistos)pedVistos=new Set([...(pedVistos||[]),...ids]);renderCoz();rodaAuto();renderSlip();if(!$('#fdlg').hidden){if(!linhas().length)$('#fdlg').hidden=true;else renderF()}if(nv.length&&!GAR){setTimeout(apito,150);toast(nv[0].troca&&nv.every(p=>p.troca&&p.mesa===nv[0].mesa)?(nv[0].mud.deN||nomeM(nv[0].mud.de))+' mudou para a mesa '+pad(nv[0].mesa)+'.':nv.length===1?(nv[0].altTs?'Pedido ALTERADO: ':soBeb(nv[0])?'Bebida lançada: ':'Pedido novo: ')+nomeM(nv[0].mesa,nv[0].cliente)+'.':nv.length+' pedidos novos.')}},()=>{})}
 const gis=l=>`${l.map(i=>`<div class="gi">${esc(i.un==='kg'?kgF(i.q):i.un==='livre'?'1x':Number(i.q)+'x')} ${esc(i.nome)}</div>${i.obs?`<div class="go">&gt;&gt; ${esc(i.obs)}</div>`:''}`).join('')}`;
 const altCoz=p=>{const d=difPed(p);return `<div class="g2">ALTERAÇÃO</div>${d.x.length?'<hr><div class="g2">CANCELAR</div>'+gis(d.x):''}${d.f.length?'<hr><div class="g2">FAZER</div>'+gis(d.f):''}${d.ok.length?'<hr><div class="go">CONTINUA IGUAL:</div>'+d.ok.map(i=>`<div>${esc(linIt(i))}</div>`).join(''):''}`};
-const cozHTML=p=>`<h1>COZINHA</h1><div class="g">${p.balcao||ehB(p.mesa)?"BALCÃO":"MESA "+esc(pad(p.mesa))}</div>${(p.balcao||ehB(p.mesa))&&p.cliente?`<div class="g2">${esc(p.cliente.toUpperCase())}</div>`:""}${p.balcao?`<div class="c">Comanda ${esc(p.comanda)}</div>`:""}<div class="c">${esc(diaBR(p.data))} ${esc(p.antes&&p.alt?p.alt.h:p.hora)}${p.quem?' - '+esc(p.antes&&p.alt&&p.alt.q||p.quem):''}</div>${p.cozinha?'<div class="c">REIMPRESSÃO</div>':''}<hr>${p.antes?altCoz(p):gis(p.itens||[])}${p.obs?`<hr><div class="go">OBS.: ${esc(p.obs)}</div>`:''}<hr>`;
+const cozHTML=(p,via)=>`<h1>COZINHA</h1>${via?'<div class="g2">'+esc(via.toUpperCase())+'</div>':''}<div class="g">${p.balcao||ehB(p.mesa)?"BALCÃO":"MESA "+esc(pad(p.mesa))}</div>${(p.balcao||ehB(p.mesa))&&p.cliente?`<div class="g2">${esc(p.cliente.toUpperCase())}</div>`:""}${p.balcao?`<div class="c">Comanda ${esc(p.comanda)}</div>`:""}<div class="c">${esc(diaBR(p.data))} ${esc(p.antes&&p.alt?p.alt.h:p.hora)}${p.quem?' - '+esc(p.antes&&p.alt&&p.alt.q||p.quem):''}</div>${p.cozinha?'<div class="c">REIMPRESSÃO</div>':''}<hr>${p.antes?altCoz(p):gis(p.itens||[])}${p.obs?`<hr><div class="go">OBS.: ${esc(p.obs)}</div>`:''}<hr>`;
 async function imprimirCoz(id,b){const p=pedidos.find(x=>x.id===id);if(!p||!dl)return;if(b)b.disabled=true;if(!p.antes&&!(p.itens||[]).length){salvarPed({...p,aberto:false}).catch(falha);return}
-  try{const lib=await loadPdf();await dl.save({filename:'Cupom cozinha '+arqM(p.mesa)+' '+String(p.hora).replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(p),p.data)});{const n={...p,cozinha:hora(),aberto:(p.itens||[]).length>0};delete n.antes;await salvarPed(n)}toast('Pedido enviado para a impressora: '+nomeM(p.mesa,p.cliente)+'.')}
+  try{const lib=await loadPdf();await salvaVias(lib,p,arqM(p.mesa)+' '+String(p.hora).replace(':','h'),true);{const n={...p,cozinha:hora(),aberto:(p.itens||[]).length>0};delete n.antes;await salvarPed(n)}toast('Pedido enviado para a impressora: '+nomeM(p.mesa,p.cliente)+'.')}
   catch(e){if(b)b.disabled=false;if(!(e&&e.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}}
 $('#coz').addEventListener('click',e=>{const t=e.target.closest('[data-tk]');if(t){imprimirTroca(t.dataset.tk,t);return}const b=e.target.closest('[data-ck]');if(b)imprimirCoz(b.dataset.ck,b)});
 // Picanha e alcatra na pedra: gordura e ponto da carne sao obrigatorios; cada porcao tem a sua escolha.
@@ -769,7 +777,7 @@ $('#ef').addEventListener('submit',async e=>{e.preventDefault();if(!envL.length|
   for(const l of n){const j=!l.un&&it.find(x=>x.id===l.id&&(x.obs||'')===(l.obs||''));if(j)j.q+=l.q;else it.push(l)}
   $('#eok').disabled=true;
   if(com.balcao&&!GAR&&!enviados().length){const p=novoPed({mesa:'',balcao:true,cliente:com.cliente||'',comanda:pad(proxNum()),itens:it,obs:$('#eobs').value.trim(),cozinha:com.cozImp||''});
-    try{const lib=await loadPdf();await dl.save({filename:'Cupom cozinha balcao comanda '+p.comanda+' '+p.hora.replace(':','h')+'.pdf',data:rcPDF(lib,cozHTML(p),p.data)});com.cozImp=p.hora;saveCom();$('#edlg').hidden=true;renderSlip();toast('Pedido do balcão enviado para a impressora. Falta fechar a conta.')}catch(err){$('#eok').disabled=false;if(!(err&&err.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}return}
+    try{const lib=await loadPdf();await salvaVias(lib,p,'balcao comanda '+p.comanda+' '+p.hora.replace(':','h'),true);com.cozImp=p.hora;saveCom();$('#edlg').hidden=true;renderSlip();toast('Pedido do balcão enviado para a impressora. Falta fechar a conta.')}catch(err){$('#eok').disabled=false;if(!(err&&err.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}return}
   const p=novoPed({itens:it,obs:$('#eobs').value.trim()});meusPed.add(vis(p));
   try{await salvarPed(p);const nmP=nomeM(p.mesa,p.cliente);com=comVazia();saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast('Pedido enviado para o caixa: '+nmP+'.')}catch(err){falha();$('#eok').disabled=false}});
 const ptir={};
@@ -1332,7 +1340,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='c29186d368';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='fe459c6b89';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
