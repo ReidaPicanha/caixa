@@ -490,6 +490,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
   <div class="fhead"><div><h2>Fechar conta</h2><p class="fsub" id="fsub"></p></div><button type="button" class="mini" id="fpre">Imprimir conferência</button></div>
   <fieldset><legend>Teve 10%?</legend><div class="opt2" id="fx"><button type="button" data-x="1">Com 10%<small id="fx1"></small></button><button type="button" data-x="0">Sem 10%<small id="fx0"></small></button></div></fieldset>
   <fieldset id="fpset"><legend>Forma de pagamento</legend><div class="opt2" id="fp"><button type="button" data-p="Maquineta">Maquineta<small>cartão ou Pix</small></button><button type="button" data-p="Dinheiro">Dinheiro<small>espécie</small></button></div></fieldset>
+  <div id="fxbox" class="cash"><label for="fdesc">Desconto (R$)<input id="fdesc" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label for="fpago">Valor a receber (R$)<input id="fpago" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="dres" id="fxres" role="status" hidden></p><button type="button" class="mini" id="fxoff" hidden>Tirar desconto</button></div>
   <button type="button" class="mini" id="fsplit" style="margin-top:10px">Dividir em 2 ou mais pagamentos</button>
   <div id="fsbox" class="fsbox" hidden><b class="fst">Pagamento dividido</b><div id="fsl"></div><button type="button" class="b" id="fsmais" style="width:100%;margin-top:10px">+ Adicionar mais um pagamento</button><div class="fsrest" id="fsres" role="status">—</div><button type="button" class="mini" id="fsoff">Voltar para um pagamento só</button></div>
           <div class="cash" id="cash" hidden>
@@ -500,8 +501,6 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
             <label class="fimp" id="tpixl" hidden><input type="checkbox" id="tpix" class="ck"> Devolvi o troco por Pix</label>
           </div>
   <div class="tot"><span>Total a receber</span><b id="ftot"></b></div>
-  <button type="button" class="mini" id="fxt" style="margin-top:10px">Dar desconto</button>
-  <div id="fxbox" class="cash" hidden><label for="fdesc">Desconto (R$)<input id="fdesc" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label for="fpago">Valor a receber (R$)<input id="fpago" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="dres" id="fxres" role="status"></p><button type="button" class="mini" id="fxoff">Tirar desconto</button></div>
   <div class="divp"><span>Dividir a conta por</span><div class="qty"><button type="button" id="dmen" aria-label="Menos pessoas">−</button><span id="dn">1</span><button type="button" id="dmais" aria-label="Mais pessoas">+</button></div><span>pessoas</span></div>
   <p class="dres" id="dres"></p>
   <label class="fimp"><input type="checkbox" id="fimp" class="ck"> Imprimir cupom ao confirmar</label>
@@ -1204,8 +1203,8 @@ const fTot=()=>{const c=fConta();if(c===null||!F.aj||descRuim())return c;if(F.aj
 const pagoCom=v=>v!==fConta()?emR(v):'';
 function renderF(){
   const {sub}=calc(),serv=Math.round(sub*.1),conta=fConta(),tot=fFin();
-  {const ex=tot===null||conta===null?0:tot-conta,aj=ajServ(sub,tot||0,!!F.x);if(document.activeElement!==$('#fdesc'))$('#fdesc').value=F.aj==='d'?F.desc:F.aj==='v'&&ex<0?emR(-ex):'';if(document.activeElement!==$('#fpago'))$('#fpago').value=F.aj==='v'?F.pago:F.aj==='d'&&ex<0?emR(tot):'';
-    $('#fxres').innerHTML=!F.aj?'<small>Digite o desconto ou o valor que vai receber.</small>':conta===null?'<small>Marque se teve 10% primeiro.</small>':descRuim()?'<span class="fsf">O desconto é maior que a conta.</span>':ex===0?'<small>Sem desconto: igual ao valor da conta.</small>':ex>0?`Valor extra: + ${R(aj.extra)}<small>A conta era ${R(conta)}. O extra entra no caixa.</small>`:`Desconto de ${R(-ex)}<small>A conta era ${R(conta)}. ${!F.x?'Sai do valor do consumo.':aj.servDif?`Sai da taxa de serviço, que fica ${R(aj.serv)} em vez de ${R(serv)}.`:`Tira toda a taxa de serviço (${R(serv)})${aj.extra<0?` e mais ${R(-aj.extra)} do consumo`:''}.`}</small>`}
+  {const ex=tot===null||conta===null?0:tot-conta,aj=ajServ(sub,tot||0,!!F.x);if(document.activeElement!==$('#fdesc'))$('#fdesc').value=F.aj==='d'?F.desc:F.aj==='v'&&ex<0?emR(-ex):'';if(document.activeElement!==$('#fpago'))$('#fpago').value=F.aj==='v'?F.pago:tot===null?'':emR(tot);$('#fxres').hidden=$('#fxoff').hidden=!F.aj;
+    $('#fxres').innerHTML=!F.aj?'':conta===null?'<small>Marque se teve 10% primeiro.</small>':descRuim()?'<span class="fsf">O desconto é maior que a conta.</span>':ex===0?'<small>Sem desconto: igual ao valor da conta.</small>':ex>0?`Valor extra: + ${R(aj.extra)}<small>A conta era ${R(conta)}. O extra entra no caixa.</small>`:`Desconto de ${R(-ex)}<small>A conta era ${R(conta)}. ${!F.x?'Sai do valor do consumo.':aj.servDif?`Sai da taxa de serviço, que fica ${R(aj.serv)} em vez de ${R(serv)}.`:`Tira toda a taxa de serviço (${R(serv)})${aj.extra<0?` e mais ${R(-aj.extra)} do consumo`:''}.`}</small>`}
   $('#fx1').textContent=R(sub+serv);$('#fx0').textContent=R(sub);
   const np=F.pessoas||1;$('#dn').textContent=np;$('#dmen').textContent=np>1?'−':'−';$('#dmen').disabled=np<=1;
   $('#dres').innerHTML=np<=1?'':tot===null?'<small>Marque se teve 10% para ver quanto cada pessoa paga.</small>':(tot%np?`Cada pessoa paga cerca de ${R(Math.round(tot/np))}<small>Para fechar certinho: ${esc(dividir(tot,np))}</small>`:`Cada pessoa paga ${R(tot/np)}`);
@@ -1224,7 +1223,7 @@ function renderF(){
     if(conta===null)$('#fsres').innerHTML='<small>Marque se teve 10% primeiro.</small>';
     else{const aj=ajServ(calc().sub,pago,!!F.x),pt=splitOk(),efe=aj.servDif?' A taxa de serviço fica '+R(aj.serv)+'.':aj.extra>0?' Entra como valor extra: + '+R(aj.extra)+'.':aj.extra<0?' Entra como desconto de '+R(-aj.extra)+'.':'';
       $('#fsres').innerHTML=`${aju?'Diferença do troco: '+R(-dif):dif<0?'<span class="fsf">Faltam '+R(-dif)+'</span>':dif>0?'Passou '+R(dif):'Fechou certinho'}<small>${S.l.length} pagamentos: ${R(pago)} de ${R(conta)}.${!pt?(sv>=0?' Digite o valor do '+(sv+1)+'º.':''):dif===0?'':dif<0&&!aju?' Se fechar assim:'+efe:efe}</small>`}}
-  const DN=!S&&F.p==='Dinheiro',D=DN?dinCalc():null;$('#cash').hidden=!DN;$('#fxt').hidden=!$('#fxbox').hidden;
+  const DN=!S&&F.p==='Dinheiro',D=DN?dinCalc():null;$('#cash').hidden=!DN;
   if(DN){if(document.activeElement!==$('#receb'))$('#receb').value=F.receb;if(document.activeElement!==$('#tdado')||!F.tman)$('#tdado').value=F.tman?F.tro:D&&D.rc>=D.c?emR(D.sug):'';$('#tdado').disabled=!D;
     $('#tpixl').hidden=!(D&&D.ok&&D.tr>0);$('#tpix').checked=F.tpix;
     const aj=D&&ajServ(sub,D.fica,!!F.x),mud=!D||!D.dif?'':D.fica<=0?'':aj.servDif?` Taxa de serviço fica ${R(aj.serv)}.`:aj.extra>0?` Fica ${R(aj.extra)} a mais que a conta.`:` Desconto de ${R(-aj.extra)}.`+(F.x&&!aj.serv?' Fica sem taxa de serviço.':'');
@@ -1233,7 +1232,7 @@ function renderF(){
   $('#fok').disabled=F.x===null||descRuim()||(S?!splitOk():!F.p||DN&&!(D&&D.ok));
   $('#fhint').textContent=S?(F.x===null?'Marque se teve 10%.':splitOk()?'':'Complete a forma e o valor de cada pagamento.'):F.x===null&&!F.p?'Marque se teve 10% e a forma de pagamento.':F.x===null?'Marque se teve 10%.':!F.p?'Escolha a forma de pagamento.':DN&&!D?'Digite quanto o cliente entregou.':'';
 }
-$('#fechar').onclick=()=>{if(!linhas().length)return;F={x:com.balcao?false:com.taxa!==false,p:null,receb:'',tro:'',tman:false,tpix:false,pessoas:1,pago:'',desc:'',aj:'',split:null};$('#fxbox').hidden=true;$('#fxt').hidden=false;$('#fpago').value='';$('#fsub').textContent=[com.balcao?nomeM(chave()):com.mesa?'Mesa '+pad(com.mesa):'Sem mesa','Comanda '+pad(proxNum())].join(' · ');renderF();$('#fdlg').hidden=false;$('#fx button').focus();if(enviados().some(faltaCoz))toast('Atenção: esta conta tem pedido que ainda não foi impresso para a cozinha.')};
+$('#fechar').onclick=()=>{if(!linhas().length)return;F={x:com.balcao?false:com.taxa!==false,p:null,receb:'',tro:'',tman:false,tpix:false,pessoas:1,pago:'',desc:'',aj:'',split:null};$('#fsub').textContent=[com.balcao?nomeM(chave()):com.mesa?'Mesa '+pad(com.mesa):'Sem mesa','Comanda '+pad(proxNum())].join(' · ');renderF();$('#fdlg').hidden=false;$('#fx button').focus();if(enviados().some(faltaCoz))toast('Atenção: esta conta tem pedido que ainda não foi impresso para a cozinha.')};
 $('#fx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.x=b.dataset.x==='1';refazDiv();com.taxa=F.x;saveCom();renderSlip();renderF()});
 $('#fp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.p=b.dataset.p;renderF();if(F.p==='Dinheiro')$('#receb').focus()});
 $('#receb').addEventListener('input',e=>{F.receb=e.target.value;F.tman=false;renderF()});
@@ -1256,10 +1255,10 @@ $('#ff').addEventListener('submit',e=>{e.preventDefault();if(F.x===null)return;i
   if(F.p==='Dinheiro'){const D=dinCalc();if(!D||!D.ok)return;if(D.rc<D.c&&!F.falta){F.falta=true;$('#fok').textContent='Faltam '+R(D.c-D.rc)+'. Fechar assim?';return}
     const px=F.tpix&&D.tr>0;com.taxa=F.x;com.pagto=px?'Misto':'Dinheiro';com.pagtos=px?[{f:'Dinheiro',v:D.rc},{f:'Pix',v:-D.tr}]:null;com.receb=emR(D.rc);com.pago=pagoCom(D.fica);registrar();return}
   com.pagtos=null;com.taxa=F.x;com.pagto=F.p;com.receb='';com.pago=pagoCom(fTot());registrar()});
-$('#fxt').onclick=()=>{$('#fxbox').hidden=false;renderF();$('#fdesc').focus()};
+for(const id of ['#fdesc','#fpago'])$(id).addEventListener('focus',e=>e.target.select());
 const ajusta=(k,v)=>{F.aj=v.trim()?k:'';F[k==='d'?'desc':'pago']=v;refazDiv();renderF()};
 $('#fdesc').addEventListener('input',e=>ajusta('d',e.target.value));$('#fpago').addEventListener('input',e=>ajusta('v',e.target.value));
-$('#fxoff').onclick=()=>{F.aj='';F.desc='';F.pago='';$('#fdesc').value='';$('#fpago').value='';$('#fxbox').hidden=true;refazDiv();renderF()};
+$('#fxoff').onclick=()=>{F.aj='';F.desc='';F.pago='';refazDiv();renderF()};
 async function registrar(){
   const env=enviados(),L=linhas();if(!L.length)return;
   const {sub}=calc();const pg=com.pago?parseMoney(com.pago):0,aj=ajServ(sub,pg,!!com.taxa),serv=aj.serv,extra=aj.extra,total=aj.total;
@@ -1381,7 +1380,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='49b329ad59';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='1a6fcb7f26';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
