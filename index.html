@@ -822,7 +822,7 @@ $('#ef').addEventListener('submit',async e=>{e.preventDefault();if(!envL.length|
     try{const lib=await loadPdf();await salvaVias(lib,p,'balcao comanda '+p.comanda+' '+p.hora.replace(':','h'),true);com.cozImp=p.hora;saveCom();$('#edlg').hidden=true;renderSlip();toast('Pedido do balcão enviado para a impressora. Falta fechar a conta.')}catch(err){$('#eok').disabled=false;if(!(err&&err.code==='declined'))toast('Não foi possível imprimir o pedido. Tente de novo.')}return}
   const adi=enviados().length>0,impr=enviados().length&&pedMesa(chave()).some(x=>x.impressa),fica={mesa:com.mesa,balcao:com.balcao,bid:com.bid,cliente:com.cliente,taxa:com.taxa};
   const p=novoPed({itens:it,obs:$('#eobs').value.trim()});meusPed.add(vis(p));
-  try{await salvarPed(p);const nmP=nomeM(p.mesa,p.cliente);com=comVazia();if(adi&&!GAR)com={...com,...fica};saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast(adi?nmP+': '+(it.length===1&&!(it[0].q>1)?'entrou '+it[0].nome:'itens adicionados')+'.'+(impr&&!GAR?' Imprima a conta de novo.':''):'Pedido enviado para o caixa: '+nmP+'.')}catch(err){falha();$('#eok').disabled=false}});
+  try{await salvarPed(p);const nmP=nomeM(p.mesa,p.cliente);com=comVazia();if(adi&&!GAR&&(impr||soConta(it)))com={...com,...fica};saveCom();$('#edlg').hidden=true;renderMenu();renderSlip();toast(adi?nmP+': '+(it.length===1&&!(it[0].q>1)?'entrou '+it[0].nome:'itens adicionados')+'.'+(impr&&!GAR?' Imprima a conta de novo.':''):'Pedido enviado para o caixa: '+nmP+'.')}catch(err){falha();$('#eok').disabled=false}});
 const ptir={};
 async function tirarPed(b){const id=b.dataset.pt,n=+b.dataset.pn,k=id+n;if(!ptir[k]){ptir[k]=setTimeout(()=>{delete ptir[k];renderSlip()},4000);b.textContent='Tirar 1?';b.classList.add('warn');return}
   clearTimeout(ptir[k]);delete ptir[k];const p=pedidos.find(x=>x.id===id);if(!p)return;const it=(p.itens||[]).map(x=>({...x})),x=it[n];if(!x)return;if(!x.un&&x.q>1)x.q--;else it.splice(n,1);
@@ -1453,7 +1453,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();verDuplo(u);
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='c08aa8ead5';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='e64ee0e667';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
