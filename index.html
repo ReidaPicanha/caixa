@@ -844,6 +844,10 @@ function renderCard(){
 }
 const renderAll=()=>{renderMenu();renderSlip();renderCard()};
 
+// Itens pedidos pelo Mauro em 31/12/2026: o caixa (administrador) grava uma vez, so neste dia. Depois disso, o cardapio manda.
+let itNov=false;
+function itensNovos(s){if(itNov||GAR||hoje()!=='2026-12-31'||!menu.length||(s.metadata&&s.metadata.fromCache))return;itNov=true;
+  [['vinagrete-p','Vinagrete pequena',5,63.1],['vinagrete-m','Vinagrete média',10,63.2],['vinagrete-g','Vinagrete grande',15,63.3]].forEach(([id,nome,preco,ordem])=>{if(!menu.some(m=>m.id===id||String(m.nome).trim().toLowerCase()===nome.toLowerCase()))salvarItem({id,nome,cat:'Porções',preco,ordem}).catch(()=>{itNov=false})})}
 async function salvarItem(m){if(mode==='db')await db.collection('cardapio').doc(m.id).set(m);else{const i=menu.findIndex(x=>x.id===m.id);if(i>=0)menu[i]=m;else menu.push(m);sortMenu();ls.set('rp_menu',menu);renderAll()}}
 async function apagarItem(id){if(mode==='db')await db.collection('cardapio').doc(id).delete();else{menu=menu.filter(x=>x.id!==id);ls.set('rp_menu',menu);renderAll()}}
 const resumo=(vs,data)=>{const ok=vs.filter(v=>!v.cancelada);const pag={};for(const p of [...PAGS,TPX])pag[p]=ok.reduce((a,v)=>a+vPag(v,p),0);for(const p of ['Crédito','Débito','Pix'])pag[p]=ok.reduce((a,v)=>a+cru(v).filter(x=>x.f===p).reduce((b,x)=>b+(Number(x.v)||0),0),0);const it={};for(const v of ok)for(const i of v.itens||[]){const a=it[i.nome]||(it[i.nome]={n:String(i.nome),c:String(fixCat(i.c||catDe(i.nome))),q:0,v:0,u:i.un||''});a.q=Math.round((a.q+Number(i.q||0))*1000)/1000;a.v+=vl(i.preco,i.q)}
@@ -891,7 +895,7 @@ async function conectar(){
   clearTimeout(t);
   if(!d){abPronto=true;checarAb();return}
   db=d;mode='db';setStatus();
-  db.collection('cardapio').onSnapshot(s=>{menu=s.docs.map(x=>({...x.data(),id:x.id}));sortMenu();renderAll()},()=>{});
+  db.collection('cardapio').onSnapshot(s=>{menu=s.docs.map(x=>({...x.data(),id:x.id}));sortMenu();renderAll();itensNovos(s)},()=>{});
   if(GAR){ouvirPedidos();return}
   aberturas={};ouvirVendas();ouvirHoje();ouvirDias();ouvirAberturas();ouvirFechamentos();ouvirRetiradas();ouvirPedidos();ouvirGarcons();
 }
@@ -1410,7 +1414,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='34233a01e4';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='77a1c65c36';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
