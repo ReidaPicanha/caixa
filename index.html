@@ -861,7 +861,10 @@ const igual=(a,b)=>!!a&&!!b&&a.contas===b.contas&&a.total===b.total&&a.serv===b.
 function localDias(){const g={};for(const v of ls.get('rp_vendas',[]))(g[v.data]=g[v.data]||[]).push(v);return Object.keys(g).map(k=>resumo(g[k],k))}
 const escrevendo={};
 function sincResumo(data,docs,s){if(mode!=='db'||(s.metadata&&s.metadata.fromCache))return;if(!docs.length){if(dias.some(d=>d.data===data)&&!escrevendo['x'+data]){escrevendo['x'+data]=1;db.collection('dias').doc(data).delete().catch(()=>{}).then(()=>{delete escrevendo['x'+data];delete escrevendo[data]})}return}const r=resumo(docs,data);if(igual(r,dias.find(d=>d.data===data))||igual(r,escrevendo[data]))return;escrevendo[data]=r;db.collection('dias').doc(data).set(r).catch(()=>{delete escrevendo[data]})}
-function ouvirHoje(){if(mode!=='db')return;if(unsubH){try{unsubH()}catch(e){}}const d=hojeAtual;unsubH=db.collection('vendas').where('data','==',d).onSnapshot(s=>{vendasHoje=s.docs.map(x=>x.data());renderSlip();renderGav();sincResumo(d,vendasHoje,s)},()=>{})}
+// Correcao pedida pelo Mauro em 31/12/2026: comanda 24 (mesa 8, R$ 330,00) foi paga em dinheiro. Roda uma vez, so nesse dia.
+let pgCor=false;
+function corrigirPg(L){if(pgCor||GAR)return;const v=L.find(x=>x.id==='mybsaaqlmyt8i');if(!v)return;pgCor=true;if(v.data===hoje()&&Number(v.num)===24&&v.total===33000&&v.pagto==='Maquineta'&&!v.cancelada)salvarVenda({...v,pagto:'Dinheiro',receb:33000,troco:0}).catch(()=>{pgCor=false})}
+function ouvirHoje(){if(mode!=='db')return;if(unsubH){try{unsubH()}catch(e){}}const d=hojeAtual;unsubH=db.collection('vendas').where('data','==',d).onSnapshot(s=>{vendasHoje=s.docs.map(x=>x.data());renderSlip();renderGav();sincResumo(d,vendasHoje,s);corrigirPg(vendasHoje)},()=>{})}
 function ouvirDias(){const ok=s=>{dias=s.docs.map(x=>({...x.data(),data:x.id}));renderDias()};try{unsubD=db.collection('dias').orderBy('data','desc').limit(800).onSnapshot(ok,()=>{unsubD=db.collection('dias').onSnapshot(ok,()=>{})})}catch(e){unsubD=db.collection('dias').onSnapshot(ok,()=>{})}}
 const difTxt=d=>d===0?'Confere':d>0?'Sobra '+R(d):'Falta '+R(-d);
 function esperadoDe(data,resumoDia){const ab=aberturas[data]?Number(aberturas[data].valor)||0:0;let vs=data===dia?vendas:data===hojeAtual?vendasHoje:null;let din;if(vs)din=vs.filter(v=>!v.cancelada).reduce((a,v)=>a+vPag(v,'Dinheiro'),0);else{const rd=resumoDia||dias.find(x=>x.data===data);din=rd&&rd.pag?Number(rd.pag.Dinheiro)||0:0}return ab+din-retDe(data)}
@@ -1416,7 +1419,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='285286098a';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='a321139fdf';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
