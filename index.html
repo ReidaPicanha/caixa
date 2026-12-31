@@ -253,6 +253,7 @@ tr.cx td.n b{text-decoration:line-through}
 .dbox label{font-size:14px;color:var(--mut)}
 .dbox input{width:100%;min-height:54px;font:800 24px Montserrat,sans-serif;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--btn);margin-top:4px}
 .ck{width:24px!important;height:24px;min-height:0!important;accent-color:var(--red2)}
+.mqm{flex:1;min-width:0;text-align:center;font-weight:700;font-size:16px;line-height:1.2;color:var(--gold);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mrow .mesab{flex-shrink:0;max-width:60%}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px dashed var(--line);font-weight:600}
 .mesab{min-height:44px;min-width:9em;border-radius:10px;border:1px solid var(--line);background:var(--btn);cursor:pointer;font:700 16px Montserrat,sans-serif;padding:0 14px}
 .mesab.on{background:var(--red2);border-color:var(--red2);color:#fff}
@@ -377,7 +378,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
     <div class="slipwrap" id="slipwrap">
       <div class="slip">
         <div class="sh"><span class="cnl">Comanda <b id="cnum">01</b></span><small id="agora"></small></div>
-        <div class="mrow"><span>Mesa</span><button class="mesab" id="mesab">Escolher mesa</button></div><p class="cimp" id="cimp" hidden></p>
+        <div class="mrow"><span>Mesa</span><b class="mqm" id="mqm" title="Quem fez o pedido"></b><button class="mesab" id="mesab">Escolher mesa</button></div><p class="cimp" id="cimp" hidden></p>
         <ul class="lines" id="lines"></ul>
         <div class="sum">
           <div class="row"><span>Subtotal</span><b id="sub"></b></div>
@@ -628,11 +629,13 @@ function renderMenu(){
     return `<section class="cat"><h3>${esc(c)}</h3><div class="grid">${its.map(m=>{const n=com.itens[m.id]||0;return `<div class="itw"><button class="it${n?' sel':''}" data-id="${esc(m.id)}"><span class="n">${esc(m.nome)}</span><span class="p">${m.livre?'Valor livre':R(cents(m.preco))+(m.un==='kg'?'/kg':'')}</span></button>${n?`<button class="q" data-qd="${esc(m.id)}" aria-label="Alterar ${esc(m.nome)}">${m.livre?R((com.valores||{})[m.id]||0):m.un==='kg'?kgF(n):n}</button><button class="rm" data-rm="${esc(m.id)}" aria-label="Tirar ${esc(m.nome)}">×</button>`:''}</div>`}).join('')}</div></section>`}).join('');
   $('#menu').innerHTML=html||`<p class="empty">${menu.length?'Nenhum item encontrado.':'O cardápio está vazio. Cadastre os itens na aba Cardápio.'}</p>`;
 }
+// Quem fez os pedidos da mesa, na ordem em que pediram. O login de administrador nao tem nome cadastrado.
+const quemM=m=>{const q=[...new Set(pedMesa(m).map(p=>String(p.quem||'').trim()).filter(Boolean).map(x=>/^(reidapicanhanapedra01|maurovca)$/i.test(x)?'Administrador':x))];return q.length>1?q.slice(0,-1).join(', ')+' e '+q[q.length-1]:q[0]||''};
 function renderSlip(){
   const L=linhas(),N=novas(),env=enviados(),{sub,serv,total}=calc();
   $('#cnum').textContent=pad(proxNum());
   $('#lines').innerHTML=(N.length?(env.length?'<li class="lsep">Novos itens, ainda não enviados</li>':'')+N.map(l=>l.un==='livre'?`<li class="ln"><div class="qty"><button class="kgb" data-lv="${esc(l.id)}" aria-label="Alterar valor de ${esc(l.nome)}">Valor</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>valor cobrado</small></div><b>${R(l.preco)}</b></li>`:l.un==='kg'?`<li class="ln"><div class="qty"><button class="kgb" data-kg="${esc(l.id)}" aria-label="Alterar peso de ${esc(l.nome)}">${kgF(l.q)}</button><button data-x="${esc(l.id)}" aria-label="Remover ${esc(l.nome)}">×</button></div><div>${esc(l.nome)}<small>${R(l.preco)}/kg</small></div><b>${R(vl(l.preco,l.q))}</b></li>`:`<li class="ln"><div class="qty"><button data-d="-1" data-id="${esc(l.id)}" aria-label="${l.q>1?'Menos':'Remover'} ${esc(l.nome)}">${l.q>1?'−':'×'}</button><button class="qn" data-qd="${esc(l.id)}" aria-label="Digitar quantidade de ${esc(l.nome)}">${l.q}</button><button data-d="1" data-id="${esc(l.id)}" aria-label="Mais ${esc(l.nome)}">+</button></div><div>${esc(l.nome)}<small>${l.q} × ${R(l.preco)}</small>${gruposNota(l).filter(g=>g.o).map(g=>`<span class="obs">${l.q>1?g.q+'× ':''}${esc(g.o)}</span>`).join('')}</div><b>${R(l.preco*l.q)}</b></li>`).join(''):env.length?'':'<li class="empty">Toque nos itens do cardápio para lançar na comanda.</li>')+(env.length?bebHTML(chave(),'li')+'<li class="lsep">Já pedido<span class="dupla"><button type="button" class="b altb" data-alt="1">Alterar pedido</button><button type="button" class="b altb" data-tm="1">'+(ehB(chave())?'Passar para uma mesa':'Trocar de mesa')+'</button></span></li>'+env.map(pedHTML).join(''):'');$('#envp').hidden=!((com.mesa||com.balcao)&&N.length);$('#envp').textContent=com.balcao&&(GAR||env.length)?'Enviar pedido do balcão':com.balcao?(com.cozImp?'Imprimir cozinha de novo':'Imprimir pedido para a cozinha'):'Enviar pedido da mesa '+pad(com.mesa);
-  $('#mesab').textContent=com.balcao?nomeM(chave()):com.mesa?'Mesa '+pad(com.mesa):'Escolher mesa';$('#balc').setAttribute('aria-pressed',!!com.balcao);
+  $('#mqm').textContent=quemM(chave());$('#mesab').textContent=com.balcao?nomeM(chave()):com.mesa?'Mesa '+pad(com.mesa):'Escolher mesa';$('#balc').setAttribute('aria-pressed',!!com.balcao);
   $('#mlist').innerHTML=Array.from({length:MESAS},(_,i)=>{const c=estM(i+1);return `<button data-m="${i+1}" class="${c}" title="Mesa ${pad(i+1)}: ${ETT[c]}" aria-label="Mesa ${pad(i+1)}, ${ETT[c]}" aria-pressed="${String(com.mesa)===String(i+1)}">${pad(i+1)}</button>`}).join('');{const bs=[...new Set([...pedidos.map(p=>String(p.mesa)),...Object.keys(abertas),chave()].filter(ehB))].sort();$('#blist').innerHTML=bs.map(b=>`<button type="button" data-b="${esc(b)}" class="${estM(b)}" aria-pressed="${chave()===b}" aria-label="${esc(nomeM(b))}, ${ETT[estM(b)]}">${esc(cliDe(b)||'Sem nome')}</button>`).join('');const cs=[...Array.from({length:MESAS},(_,i)=>String(i+1)),...bs].map(estM);$('#mleg').innerHTML=Object.keys(ETP).map(k=>{const n=cs.filter(c=>c===k).length;return `<span><i class="${k}"></i>${ETP[k]}${n?` (${n})`:''}</span>`}).join('')}const imp=impMesa(chave());$('#imprm').hidden=!(com.mesa&&!com.balcao&&L.length);{const f=!!imp&&!N.length,b=$('#imprm');b.classList.toggle('feita',f);b.innerHTML=f?`✓ Impressão feita às ${esc(imp)}<small>Toque para reimprimir</small>`:'Imprimir conta da mesa'}$('#cimp').hidden=!imp;$('#cimp').textContent=imp?'Conta impressa às '+imp+' · aguardando pagamento':'';$('#mesab').classList.toggle('on',!!(com.mesa||com.balcao));
   $('#sub').textContent=R(sub);
   $('#taxa').checked=!!com.taxa;
@@ -661,7 +664,7 @@ const pedQ=i=>i.un==='kg'?kgF(i.q):i.un==='livre'?'':Number(i.q)+'× ';
 const ehBebida=i=>/^bebida/i.test(i.cat||'');
 const itensMesa=(m,f)=>pedMesa(m).flatMap(p=>(p.itens||[]).filter(f).map(i=>`<p><span>${esc(pedQ(i))}${i.un==='kg'?' ':''}${esc(i.nome)}${i.obs?`<span class="obs">– ${esc(i.obs)}</span>`:''}</span><small>${esc(p.hora)}</small></p>`)).join('');
 const bebHTML=(m,t)=>`<${t} class="beb"><h3>Bebidas ${ehB(m)?'deste cliente':'desta mesa'}</h3>${itensMesa(m,ehBebida)||'<p><small>Nenhuma bebida pedida ainda</small></p>'}</${t}>`;
-function verMesa(m){if(!matchMedia('(max-width:860px)').matches||!pedMesa(m).length||novas().length)return;const c=estM(m),cm=itensMesa(m,i=>!ehBebida(i));$('#vt2').textContent=nomeM(m);$('#vtm').textContent=ehB(m)?'Passar para uma mesa':'Trocar de mesa';$('#vcorpo').innerHTML=`<span class="etq ${c}">${esc(ETP[c]||'')}</span>`+bebHTML(m,'div')+(cm?`<div class="com2"><h3>Outros itens</h3>${cm}</div>`:'');$('#vdlg').hidden=false;$('#vmais').focus()}
+function verMesa(m){if(!matchMedia('(max-width:860px)').matches||!pedMesa(m).length||novas().length)return;const c=estM(m),cm=itensMesa(m,i=>!ehBebida(i));$('#vt2').textContent=nomeM(m);$('#vtm').textContent=ehB(m)?'Passar para uma mesa':'Trocar de mesa';$('#vcorpo').innerHTML=(quemM(m)?`<p class="fsub">Pedido de ${esc(quemM(m))}</p>`:'')+`<span class="etq ${c}">${esc(ETP[c]||'')}</span>`+bebHTML(m,'div')+(cm?`<div class="com2"><h3>Outros itens</h3>${cm}</div>`:'');$('#vdlg').hidden=false;$('#vmais').focus()}
 $('#vmais').onclick=()=>{$('#vdlg').hidden=true};
 $('#vver').onclick=()=>{$('#vdlg').hidden=true;$('#slipwrap').scrollIntoView({behavior:'smooth'})};
 $('#vdlg').addEventListener('click',e=>{if(e.target===$('#vdlg'))$('#vdlg').hidden=true});
@@ -1403,7 +1406,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='bd91b2bf26';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='b46fea0e60';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
