@@ -475,7 +475,7 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
   </div>
 </section>
 <section class="view" id="v-garcons"><div class="wrap"><div class="vh"><h1>Garçons</h1></div>
-<p class="note">O garçom abre este mesmo site, marca "Sou garçom" e faz o cadastro. O pedido de acesso aparece aqui para você aprovar. Garçom só vê mesas e cardápio. O fixo entra sempre, até você excluir. O diarista pede acesso todo dia, e vale até as 17h.</p>
+<p class="note">O garçom abre este mesmo site, marca "Sou garçom" e faz o cadastro. O pedido de acesso aparece aqui para você aprovar. Garçom só vê mesas e cardápio. O fixo entra sempre, até você excluir. O diarista pede acesso todo dia, e vale até as 16h.</p>
 <h2>Aguardando aprovação</h2><div id="gpen"></div><h2>Fixos</h2><div id="glib"></div><h2>Diaristas</h2><div id="gdia"></div><div id="gblw" hidden><h2>Recusados</h2><div id="gblo"></div></div></div></section>
 </main>
 <footer id="conta" hidden><span id="cquem"></span><button type="button" class="mini" id="cbak">Baixar cópia de segurança</button><button type="button" class="mini" id="cimpt" hidden>Importar cópia</button><input type="file" id="cfile" accept=".json,application/json" hidden aria-label="Arquivo da cópia de segurança"><button type="button" class="mini" id="csair">Sair</button></footer>
@@ -728,6 +728,7 @@ let sinoB=null;
 function sino(){if(sinoB)return sinoB;const r=som.sampleRate,n=Math.ceil(r*.9),b=som.createBuffer(1,n,r),d=b.getChannelData(0);[988].forEach(f=>{const ini=.15;for(let x=Math.floor(ini*r);x<n;x++){const t=x/r-ini;if(t>.6)break;const e=t<.015?t/.015:Math.pow(.0005,(t-.015)/.585);d[x]+=e*(.18*Math.sin(2*Math.PI*f*t)+.04*Math.sin(4*Math.PI*f*t))}});return sinoB=b}
 function apito(teste){try{if(teste!==true&&!somQuer()){somDeve=false;return}if(!som||som.state!=='running'){somDeve=true;if(som)som.resume().then(renderSom).catch(()=>{});renderSom();return}if(Date.now()-somUlt<900)return;somUlt=Date.now();const f=som.createBufferSource();f.buffer=sino();f.connect(som.destination);f.start()}catch(e){}}
 let garcons=[],gVistos=null;
+const FIMD=16;// diarista: acesso ate as 16h do dia aprovado
 const gMs=g=>g.ate?(g.ate.toMillis?g.ate.toMillis():+new Date(g.ate)):0;
 const gAte=ms=>{const x=new Date(ms),d=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());return (d===hoje()?'hoje':diaBR(d).slice(0,5))+' às '+x.getHours()+'h'};
 const hTx=m=>Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
@@ -741,10 +742,10 @@ function renderGar(){const L=garcons.slice().sort((a,b)=>String(a.nome).localeCo
   $('#glib').innerHTML=lista(ap.filter(g=>g.tipo==='fixo'),'Nenhum garçom fixo.');$('#gdia').innerHTML=lista(ap.filter(g=>g.tipo!=='fixo'),'Nenhum diarista.');
   $('#gblw').hidden=!bl.length;$('#gblo').innerHTML=bl.map(g=>card(g,TP(g),ap2(g)+bt(g,'exc','Excluir'))).join('')}
 const pgx={};
-function ouvirGarcons(){db.collection('usuarios').where('papel','==','garcom').onSnapshot(s=>{garcons=s.docs.map(x=>{const d=x.data();return{...d,nome:nomeP(d.nome),id:x.id}});const pe=garcons.filter(g=>g.status==='pendente'),nv=pe.filter(g=>!gVistos||!gVistos.has(g.id));gVistos=new Set(pe.map(g=>g.id));renderGar();if(nv.length){apito();toast(nv.length===1?nv[0].nome+' ('+(nv[0].tipo==='fixo'?'fixo':'diarista')+') pediu acesso como garçom.':nv.length+' garçons pediram acesso.','Ver',()=>{location.hash='#garcons'})}},()=>{})}
+function ouvirGarcons(){db.collection('usuarios').where('papel','==','garcom').onSnapshot(s=>{garcons=s.docs.map(x=>{const d=x.data();return{...d,nome:nomeP(d.nome),id:x.id}});for(const g of garcons){const m=gMs(g);if(g.tipo==='fixo'||g.status!=='aprovado'||!m||new Date(m).getHours()<=FIMD)continue;const {id,...d}=g,x=new Date(m);x.setHours(FIMD,0,0,0);db.collection('usuarios').doc(id).set({...d,ate:x}).catch(()=>{})}const pe=garcons.filter(g=>g.status==='pendente'),nv=pe.filter(g=>!gVistos||!gVistos.has(g.id));gVistos=new Set(pe.map(g=>g.id));renderGar();if(nv.length){apito();toast(nv.length===1?nv[0].nome+' ('+(nv[0].tipo==='fixo'?'fixo':'diarista')+') pediu acesso como garçom.':nv.length+' garçons pediram acesso.','Ver',()=>{location.hash='#garcons'})}},()=>{})}
 $('#v-garcons').addEventListener('click',async e=>{const b=e.target.closest('[data-ga]');if(!b)return;const g=garcons.find(x=>x.id===b.dataset.gi);if(!g)return;const {id,...d}=g,a=b.dataset.ga;let ate=null;
   if(a==='exc'){if(!pgx[id]){pgx[id]=setTimeout(()=>{delete pgx[id];renderGar()},5000);b.textContent='Excluir mesmo?';b.classList.add('pri');return}clearTimeout(pgx[id]);delete pgx[id];b.disabled=true;try{await db.collection('usuarios').doc(id).delete();toast(g.nome+' foi excluído e perdeu o acesso.')}catch(err){falha();b.disabled=false}return}
-  if(a!=='bloq')d.tipo=a==='fixo'?'fixo':'diarista';if(a==='hoje'){ate=new Date();if(ate.getHours()>=17)ate.setDate(ate.getDate()+1);ate.setHours(17,0,0,0)}b.disabled=true;
+  if(a!=='bloq')d.tipo=a==='fixo'?'fixo':'diarista';if(a==='hoje'){ate=new Date();if(ate.getHours()>=FIMD)ate.setDate(ate.getDate()+1);ate.setHours(FIMD,0,0,0)}b.disabled=true;
   try{await db.collection('usuarios').doc(id).set({...d,status:a==='bloq'?'bloqueado':'aprovado',ate});toast(g.nome+(a==='bloq'?' foi recusado.':a==='hoje'?' liberado até '+gAte(+ate)+'.':' aprovado como fixo.'))}catch(err){falha();b.disabled=false}});
 renderGar();
 // Impressao automatica da cozinha: ligada por computador (o que tem a impressora).
@@ -1400,7 +1401,7 @@ async function perfil(u,d,cache){
   if(!ok){if(ligado){location.reload();return}
     if(d.status==='bloqueado'){espera('Acesso não liberado','Fale com o responsável pelo caixa.');return}
     if(d.status==='aprovado'&&fora()){espHor=true;espera('Fora do horário de acesso',(d.nome||'Olá')+', seu acesso funciona das '+hTxt(hor[0])+' às '+hTxt(hor[1])+'. No horário, esta tela abre sozinha.');return}
-    if(d.status==='aprovado'){espera('Seu acesso de hoje terminou','O acesso de diarista vale até as 17h. No próximo dia de trabalho, peça acesso de novo.');$('#pdnv').hidden=false;$('#pdnv').onclick=async()=>{$('#pdnv').disabled=true;try{await window.caixaFB.pedir(u.uid,u.email,d.nome,d.tipo)}catch(e){msg('Não foi possível enviar. Confira a internet.')}$('#pdnv').disabled=false};return}
+    if(d.status==='aprovado'){espera('Seu acesso de hoje terminou','O acesso de diarista vale até as 16h. No próximo dia de trabalho, peça acesso de novo.');$('#pdnv').hidden=false;$('#pdnv').onclick=async()=>{$('#pdnv').disabled=true;try{await window.caixaFB.pedir(u.uid,u.email,d.nome,d.tipo)}catch(e){msg('Não foi possível enviar. Confira a internet.')}$('#pdnv').disabled=false};return}
     espera('Aguardando aprovação',d.nome+', seu pedido foi enviado. Assim que o caixa aprovar, esta tela abre sozinha.');return}
   if(ligado)return;ligado=true;
   let modo='';try{modo=localStorage.getItem('rp_modo')||''}catch(e){}
@@ -1409,7 +1410,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='6549250dac';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='34233a01e4';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
