@@ -230,7 +230,7 @@ tr.cur td{background:var(--panel)}
 .vh .ctl{display:flex;gap:8px;flex-wrap:wrap}
 .fi{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--btn);font-size:16px}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:26px}
-.kp.cprev .prev{grid-column:span 2;border-color:var(--gold)}.kp.cprev .prev b{color:var(--gold)}.kp.cprev .prev small{display:block;color:var(--mut);font-size:14px;margin-top:4px}.kp.cprev .prev strong{color:var(--ink)}#kp:not(.cprev) .big{grid-column:1/-1}.tkm small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:4px}.tkm strong{color:var(--ink)}@media(max-width:600px){.kp.cprev .prev,.kp.cprev .big{grid-column:1/-1}}
+.kp.cprev .prev{grid-column:span 2;border-color:var(--gold)}.kp.cprev .prev b{color:var(--gold)}.kp.cprev .prev small{display:block;color:var(--mut);font-size:14px;margin-top:4px}.kp.cprev .prev strong{color:var(--ink)}#kp:not(.cprev) .big{grid-column:1/-1}.tkm small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:4px}.tkm strong{color:var(--ink)}.kp.txk{grid-template-columns:repeat(2,minmax(0,1fr))}.txc small{display:block;color:var(--mut);font-size:14px;line-height:1.4;margin-top:4px}.txl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}.txl .neg{font-size:clamp(26px,3vw,34px)}.txb{height:12px;border-radius:6px;overflow:hidden;background:var(--head);margin-top:12px}.txb i{display:block;height:100%;background:#6fd39a;box-shadow:2px 0 0 var(--panel)}.txp{font-size:inherit}@media(max-width:600px){.kp.txk{grid-template-columns:1fr}}@media(max-width:600px){.kp.cprev .prev,.kp.cprev .big{grid-column:1/-1}}
 .k{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .k span{font-size:14px;color:var(--mut)}
 .k b{display:block;font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:clamp(26px,3vw,34px);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -443,6 +443,12 @@ legend{font-weight:700;font-size:16px;margin-bottom:8px;padding:0}
     <div class="vh"><h1 id="tt">Taxa de serviço 10%</h1><div class="ctl"><input class="fi" type="date" id="tdia" aria-label="Dia"><button class="b" id="tcopy">Copiar resumo</button></div></div>
     <div class="kp" id="tkp"></div>
     <p class="note">A taxa de serviço é dividida assim: 60% para os funcionários e 40% para a casa. Pedidos sem 10% (como o balcão) não entram na divisão.</p>
+    <h2 class="dh" id="txh">Mesas com e sem 10%</h2>
+    <div class="kp txk" id="txk"></div>
+    <p class="note" id="txn" style="margin:-12px 0 18px"></p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Dia</th><th class="n">Mesas</th><th class="n">Com 10%</th><th class="n">Sem 10%</th><th class="n">Balcão (não entra)</th></tr></thead><tbody id="txd"></tbody></table></div>
+    <h2 class="dh">Mesas com e sem 10%, mês a mês</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th class="n">Mesas</th><th class="n">Com 10%</th><th class="n">Sem 10%</th><th></th></tr></thead><tbody id="txm"></tbody></table></div>
     <h2 class="dh" id="tmt">Dia a dia do mês</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Dia</th><th class="n">Contas com 10%</th><th class="n">Vendas com 10%</th><th class="n">Taxa 10%</th><th class="n">Funcionários 60%</th><th class="n">Casa 40%</th><th></th></tr></thead><tbody id="ttab"></tbody></table></div>
   </div>
@@ -884,10 +890,10 @@ async function salvarItem(m){if(mode==='db')await db.collection('cardapio').doc(
 async function apagarItem(id){if(mode==='db')await db.collection('cardapio').doc(id).delete();else{menu=menu.filter(x=>x.id!==id);ls.set('rp_menu',menu);renderAll()}}
 const resumo=(vs,data)=>{const ok=vs.filter(v=>!v.cancelada);const pag={};for(const p of [...PAGS,TPX])pag[p]=ok.reduce((a,v)=>a+vPag(v,p),0);for(const p of ['Crédito','Débito','Pix'])pag[p]=ok.reduce((a,v)=>a+cru(v).filter(x=>x.f===p).reduce((b,x)=>b+(Number(x.v)||0),0),0);const it={};for(const v of ok)for(const i of v.itens||[]){const a=it[i.nome]||(it[i.nome]={n:String(i.nome),c:String(fixCat(i.c||catDe(i.nome))),q:0,v:0,u:i.un||''});a.q=Math.round((a.q+Number(i.q||0))*1000)/1000;a.v+=vl(i.preco,i.q)}
   const om=ok.filter(v=>v.mesa&&!v.balcao),ob=ok.filter(v=>v.balcao),ot=ok.filter(v=>v.taxa);
-  return{data,contas:ok.length,total:ok.reduce((a,v)=>a+(v.total||0),0),serv:ok.reduce((a,v)=>a+(v.serv||0),0),pag,bc:ob.length,tc:ot.length,ts:ot.reduce((a,v)=>a+(v.sub||0),0),mc:om.length,mt:om.reduce((a,v)=>a+(v.total||0),0),itens:Object.values(it).sort((a,b)=>a.n<b.n?-1:1)}};
+  return{data,contas:ok.length,total:ok.reduce((a,v)=>a+(v.total||0),0),serv:ok.reduce((a,v)=>a+(v.serv||0),0),pag,bc:ob.length,tc:ot.length,ts:ot.reduce((a,v)=>a+(v.sub||0),0),mc:om.length,mt:om.reduce((a,v)=>a+(v.total||0),0),mx:om.filter(v=>v.taxa).length,mp:om.filter(v=>v.taxa&&v.servDif).length,itens:Object.values(it).sort((a,b)=>a.n<b.n?-1:1)}};
 const catDe=n=>{const m=menu.find(x=>x.nome===n);return m?m.cat:'Outros'};
 const normI=a=>JSON.stringify((a||[]).map(i=>[i.n,i.c,i.q,i.v,i.u||'']));
-const igual=(a,b)=>!!a&&!!b&&a.contas===b.contas&&a.total===b.total&&a.serv===b.serv&&PAGK.every(p=>(a.pag||{})[p]===(b.pag||{})[p])&&normI(a.itens)===normI(b.itens)&&a.mc===b.mc&&a.mt===b.mt&&(a.bc||0)===(b.bc||0)&&(a.tc||0)===(b.tc||0)&&(a.ts||0)===(b.ts||0);
+const igual=(a,b)=>!!a&&!!b&&a.contas===b.contas&&a.total===b.total&&a.serv===b.serv&&PAGK.every(p=>(a.pag||{})[p]===(b.pag||{})[p])&&normI(a.itens)===normI(b.itens)&&a.mc===b.mc&&a.mt===b.mt&&(a.bc||0)===(b.bc||0)&&(a.tc||0)===(b.tc||0)&&(a.ts||0)===(b.ts||0)&&a.mx===b.mx&&a.mp===b.mp;
 function localDias(){const g={};for(const v of ls.get('rp_vendas',[]))(g[v.data]=g[v.data]||[]).push(v);return Object.keys(g).map(k=>resumo(g[k],k))}
 const escrevendo={};
 function sincResumo(data,docs,s){if(mode!=='db'||(s.metadata&&s.metadata.fromCache))return;if(!docs.length){if(dias.some(d=>d.data===data)&&!escrevendo['x'+data]){escrevendo['x'+data]=1;db.collection('dias').doc(data).delete().catch(()=>{}).then(()=>{delete escrevendo['x'+data];delete escrevendo[data]})}return}const r=resumo(docs,data);if(igual(r,dias.find(d=>d.data===data))||igual(r,escrevendo[data]))return;escrevendo[data]=r;db.collection('dias').doc(data).set(r).catch(()=>{delete escrevendo[data]})}
@@ -1077,6 +1083,25 @@ $('#qf').addEventListener('submit',e=>{e.preventDefault();const t=$('#qv').value
 let tdia=hojeAtual;
 const div6=s=>{const f=Math.round(s*.6);return{f,c:s-f}};
 function taxaDia(d){let vs=d===dia?vendas:d===hojeAtual?vendasHoje:null;if(vs)return resumo(vs,d);const x=(mode==='db'?dias:localDias()).find(y=>y.data===d);return x||{data:d,contas:0,total:0,serv:0,tc:0,ts:0}}
+// Mesas com e sem os 10% (o balcao nao entra). mc = mesas, mx = mesas que pagaram os 10%, mp = das mx, as que pagaram so uma parte.
+const pc1=(a,b)=>b?Math.round(a/b*1000)/10:0,pcT=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const txSoma=ds=>ds.reduce((o,d)=>{if(d.mx==null&&Number(d.mc)>0){o.falta++;return o}o.m+=Number(d.mc)||0;o.x+=Number(d.mx)||0;o.p+=Number(d.mp)||0;o.b+=Number(d.bc)||0;o.o+=Math.max(0,(Number(d.contas)||0)-(Number(d.mc)||0)-(Number(d.bc)||0));return o},{m:0,x:0,p:0,b:0,o:0,falta:0});
+const txCard=(t,o)=>{if(!o.m)return `<div class="k txc"><span>${t}</span><b>—</b><small>${o.falta?'Calculando…':'Nenhuma mesa ainda'}</small></div>`;const s=o.m-o.x,a=pc1(o.x,o.m),z=Math.round((100-a)*10)/10;return `<div class="k txc"><span>${t} · ${o.m} ${o.m===1?'mesa':'mesas'}</span><div class="txl"><div><b class="up">${pcT(a)}</b><small>${o.x} com 10%</small></div><div><b class="neg">${pcT(z)}</b><small>${s} sem 10%</small></div></div><div class="txb" role="img" aria-label="${pcT(a)} com 10%, ${pcT(z)} sem 10%"><i style="width:${a}%"></i></div>${o.p?`<small>${o.p===1?'1 das que pagaram deu':o.p+' das que pagaram deram'} só uma parte dos 10%</small>`:''}</div>`};
+const txCel=o=>{const a=pc1(o.x,o.m);return `<td class="n" data-l="Mesas">${o.m||'—'}</td><td class="n" data-l="Com 10%">${o.m?`<span><b>${o.x}</b> <span class="up">${pcT(a)}</span></span>`:'—'}</td><td class="n" data-l="Sem 10%">${o.m?`<span><b>${o.m-o.x}</b> <span class="neg txp">${pcT(Math.round((100-a)*10)/10)}</span></span>`:'—'}</td>`};
+// Dias guardados antes desta conta existir: busca as vendas do dia uma vez e completa o resumo.
+const txFeito={};
+function completarDias(){if(mode!=='db'||GAR)return;for(const d of dias){const k=d.data;if(txFeito[k]||d.mx!=null||!(Number(d.mc)>0)||k<INICIO)continue;txFeito[k]=1;let un=null,fim=false;const para=()=>{fim=true;setTimeout(()=>{un&&un()},0)};
+  un=db.collection('vendas').where('data','==',k).onSnapshot(s=>{if(fim)return;const r=resumo(s.docs.map(x=>({...x.data(),id:x.id})),k),c=s.metadata&&s.metadata.fromCache;if(c&&(r.contas!==d.contas||r.total!==d.total||r.mc!==d.mc))return;para();db.collection('dias').doc(k).set(r).catch(()=>{delete txFeito[k]})},()=>{fim=true;delete txFeito[k]})}}
+function renderTaxaMesas(lista,x){
+  const mk=tdia.slice(0,7),com=lista.filter(d=>(d.contas||0)>0),od=txSoma([x]),om=txSoma(com);
+  $('#txk').innerHTML=txCard(tdia===hojeAtual?'Hoje':'Dia '+diaBR(tdia).slice(0,5),od)+txCard(mesNome(mk),om);
+  $('#txn').textContent='Aqui entram só as contas de mesa. O balcão fica de fora porque não paga os 10%.'+(om.o?' '+(om.o===1?'1 conta do mês foi fechada':om.o+' contas do mês foram fechadas')+' sem dizer a mesa e também '+(om.o===1?'ficou':'ficaram')+' de fora.':'');
+  $('#txd').innerHTML=com.length?com.map(d=>`<tr class="${d.data===tdia?'cur':''}"><td data-l="Dia">${SEM[wd(d.data)].slice(0,3)}, ${esc(diaBR(d.data))}</td>${txCel(txSoma([d]))}<td class="n" data-l="Balcão (não entra)">${Number(d.bc)||0}</td></tr>`).join('')+`<tr class="cur"><td data-l="Dia"><b>Total do mês</b></td>${txCel(om)}<td class="n" data-l="Balcão (não entra)">${om.b}</td></tr>`:'<tr><td colspan="5" class="empty">Nenhuma conta neste mês ainda.</td></tr>';
+  const pm={};for(const d of relDias())if((d.contas||0)>0)(pm[d.data.slice(0,7)]=pm[d.data.slice(0,7)]||[]).push(d);
+  const ks=Object.keys(pm).sort().reverse();
+  $('#txm').innerHTML=ks.length?ks.map(k=>`<tr class="${k===mk?'cur':''}"><td data-l="Mês">${esc(mesNome(k))}</td>${txCel(txSoma(pm[k]))}<td class="n" data-l=""><button class="mini" data-tdia="${esc(pm[k].map(d=>d.data).sort().pop())}"${k===mk?' disabled':''}>${k===mk?'Aberto':'Ver'}</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Nenhuma conta ainda.</td></tr>';
+  completarDias();
+}
 function renderTaxa(){
   $('#tdia').value=tdia;const x=taxaDia(tdia),sv=Number(x.serv)||0,dv=div6(sv),temTc=x.tc!=null;
   $('#tt').textContent='Taxa de serviço 10% · '+diaLongo(tdia);
@@ -1084,14 +1109,15 @@ function renderTaxa(){
   const mk=tdia.slice(0,7),lista=[...(mode==='db'?dias:localDias()).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.data||'')&&d.data.slice(0,7)===mk&&d.data>=INICIO&&d.data!==hojeAtual&&d.data!==dia)];
   for(const k of [hojeAtual,dia])if(k.slice(0,7)===mk&&k>=INICIO&&!lista.some(d=>d.data===k))lista.push(taxaDia(k));
   lista.sort((a,b)=>a.data<b.data?-1:1);
+  renderTaxaMesas(lista,x);
   $('#tmt').textContent=mesNome(mk)+' dia a dia';
   let T={tc:0,ts:0,sv:0,f:0,c:0};
   const rows=lista.filter(d=>(d.contas||0)>0).map(d=>{const s2=Number(d.serv)||0,q=div6(s2);T.tc+=Number(d.tc)||0;T.ts+=Number(d.ts)||0;T.sv+=s2;T.f+=q.f;T.c+=q.c;return `<tr class="${d.data===tdia?'cur':''}"><td data-l="Dia">${SEM[wd(d.data)].slice(0,3)}, ${esc(diaBR(d.data))}</td><td class="n" data-l="Contas com 10%">${d.tc!=null?Number(d.tc):'—'}</td><td class="n" data-l="Vendas com 10%">${d.ts!=null?R(Number(d.ts)):'—'}</td><td class="n" data-l="Taxa 10%"><b>${R(s2)}</b></td><td class="n" data-l="Funcionários 60%">${R(q.f)}</td><td class="n" data-l="Casa 40%">${R(q.c)}</td><td class="n" data-l=""><button class="mini" data-tdia="${esc(d.data)}"${d.data===tdia?' disabled':''}>${d.data===tdia?'Aberto':'Ver'}</button></td></tr>`});
   $('#ttab').innerHTML=rows.length?rows.join('')+`<tr class="cur"><td data-l="Dia"><b>Total do mês</b></td><td class="n" data-l="Contas com 10%"><b>${T.tc}</b></td><td class="n" data-l="Vendas com 10%"><b>${R(T.ts)}</b></td><td class="n" data-l="Taxa 10%"><b>${R(T.sv)}</b></td><td class="n" data-l="Funcionários 60%"><b>${R(T.f)}</b></td><td class="n" data-l="Casa 40%"><b>${R(T.c)}</b></td><td></td></tr>`:'<tr><td colspan="7" class="empty">Nenhuma conta neste mês ainda.</td></tr>';
 }
 $('#tdia').addEventListener('change',e=>{if(e.target.value){tdia=e.target.value;renderTaxa()}});
-$('#ttab').addEventListener('click',e=>{const b=e.target.closest('button[data-tdia]');if(b){tdia=b.dataset.tdia;renderTaxa();scrollTo({top:0,behavior:'smooth'})}});
-$('#tcopy').onclick=async()=>{const x=taxaDia(tdia),sv=Number(x.serv)||0,dv=div6(sv);const txt=['Rei da Picanha na Pedra','Taxa de serviço 10% · '+diaLongo(tdia),'Contas com 10%: '+(x.tc!=null?x.tc+' de '+x.contas:'—'),'Vendas com 10%: '+(x.ts!=null?R(x.ts):'—'),'Taxa de serviço arrecadada: '+R(sv),'Funcionários (60%): '+R(dv.f),'Casa (40%): '+R(dv.c)].join('\n');try{await navigator.clipboard.writeText(txt);toast('Resumo da taxa copiado.')}catch(err){toast('Não foi possível copiar neste aparelho.')}};
+for(const q of ['#ttab','#txm'])$(q).addEventListener('click',e=>{const b=e.target.closest('button[data-tdia]');if(b){tdia=b.dataset.tdia;renderTaxa();scrollTo({top:0,behavior:'smooth'})}});
+$('#tcopy').onclick=async()=>{const x=taxaDia(tdia),sv=Number(x.serv)||0,dv=div6(sv);const txt=['Rei da Picanha na Pedra','Taxa de serviço 10% · '+diaLongo(tdia),'Contas com 10%: '+(x.tc!=null?x.tc+' de '+x.contas:'—'),'Vendas com 10%: '+(x.ts!=null?R(x.ts):'—'),...(x.mx!=null&&x.mc?['Mesas com 10%: '+x.mx+' de '+x.mc+' ('+pcT(pc1(x.mx,x.mc))+')','Mesas sem 10%: '+(x.mc-x.mx)+' de '+x.mc+' ('+pcT(Math.round((100-pc1(x.mx,x.mc))*10)/10)+')']:[]),'Taxa de serviço arrecadada: '+R(sv),'Funcionários (60%): '+R(dv.f),'Casa (40%): '+R(dv.c)].join('\n');try{await navigator.clipboard.writeText(txt);toast('Resumo da taxa copiado.')}catch(err){toast('Não foi possível copiar neste aparelho.')}};
 let lvId=null;
 function abrirLivre(id){const m=menu.find(x=>x.id===id);if(!m)return;lvId=id;$('#lt').textContent=m.nome;const v=(com.valores||{})[id];$('#lv').value=v?(v/100).toFixed(2).replace('.',','):'';$('#ldlg').hidden=false;$('#lv').focus();$('#lv').select()}
 $('#lq').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){$('#lv').value=(+b.dataset.v/100).toFixed(2).replace('.',',');$('#lv').focus()}});
@@ -1457,7 +1483,7 @@ async function perfil(u,d,cache){
   $('#cquem').textContent=window.caixaPapel==='garcom'?'Garçom: '+window.caixaQuem:'Administrador: '+u.email;if(window.caixaPapel==='garcom'){try{localStorage.setItem('rp_modo','garcom')}catch(e){}$('#st').firstChild.nodeValue='Bom trabalho, '+window.caixaQuem.split(' ')[0]+'!';document.title='Rei da Picanha · Garçom'}$('#conta').hidden=false;$('#porta').hidden=true;window.iniciarCaixa();manter();verDuplo(u);
 }
 // Mantem o caixa sempre recebendo: mostra a conexao, religa ao voltar, nao deixa a tela dormir e pega a versao nova sozinho.
-const VERSAO='31c701ae96';let mexeu=Date.now(),sumiu=0,trava=null;
+const VERSAO='1de93d0da3';let mexeu=Date.now(),sumiu=0,trava=null;
 for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{mexeu=Date.now()},{passive:true});
 function manter(){
   const adm=window.caixaPapel==='admin',v=document.createElement('span');v.id='vivo';v.setAttribute('role','status');$('#st').appendChild(v);
